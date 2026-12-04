@@ -35,14 +35,16 @@ specification maintained in the private planning repository (not in this repo).
 - Example data is synthetic and newly authored for the site (never private notes,
   evaluation fixtures, internal repo links or raw product output), visibly
   labelled as illustrative, and internally consistent (same service, repos,
-  revisions, paths, line numbers and values in the findings and the snippet
-  view). Label each example claim correctly (e.g. a cause that isn't proven is
+  revisions, paths, line numbers and values everywhere it appears). Label each example claim correctly (e.g. a cause that isn't proven is
   not "observed").
-- Each section makes one distinct point; avoid repeating the hero's example.
+- Each section makes one distinct point. The example recurs, but each section
+  shows a different view of it (answer, scattered clues, layers, path, record);
+  don't repeat the same explanation.
 
 ## Site
 - Stack: Astro 6 (static) + Tailwind CSS v4 (`@theme` tokens in
-  `src/styles/global.css`). No animation library. Fonts self-hosted via @fontsource.
+  `src/styles/global.css`) + GSAP/ScrollTrigger for scroll motion. Fonts
+  self-hosted via @fontsource.
 - Hosting: Cloudflare (wrangler assets, `not_found_handling: 404-page`),
   auto-deploys on push to `main` of github.com/layerwatch/website.
   **Pushing to main deploys to production: confirm before pushing.**
@@ -51,57 +53,64 @@ specification maintained in the private planning repository (not in this repo).
 
 ### Structure
 - `src/pages/index.astro`: landing page; data arrays in frontmatter.
-  Section order: hero + example (`#example`) → evidence and limits
-  (`#evidence`) → early access (`#early-access`, the only signup form) → FAQ
-  (`#faq`). Nav and Footer anchors must point at these ids.
-- `src/components/`: Nav (plain masthead: logo, text links, one action;
-  links collapse to the footer on phones), Footer, ChangeExample (the
-  illustrative change report), WaitlistForm (email-only early-access form;
-  Formspree).
-- `src/layouts/Layout.astro` (head, canonical, social tags, fonts, scroll/hash
-  handling), `LegalLayout.astro` (privacy, terms), `src/pages/404.astro`.
-- `public/`: logo.svg (primary logo, white wordmark for dark backgrounds),
-  logo-ink.svg (same artwork with a near-black wordmark, used on the paper
-  site), favicons, og-image.png, robots.txt, sitemap.xml,
-  .well-known/security.txt.
+  Section order: hero (HeroAnswer + early-access form) → sources strip →
+  problem (`#problem`) → layers (`#layers`) → workflow map (`#map`) →
+  evidence (`#evidence`) → limits (`#limits`) → FAQ (`#faq`) → early access
+  (`#early-access`). Nav and Footer anchors must point at these ids.
+- `src/components/`: Nav (desktop links + mobile menu), Footer, HeroAnswer,
+  LayerScroll, WorkflowMap, WaitlistForm (email-only early-access form;
+  Formspree, inline errors).
+- `src/layouts/Layout.astro` (head, canonical, social tags, fonts,
+  scroll/hash handling), `LegalLayout.astro` (privacy, terms),
+  `src/pages/404.astro`.
+- `public/`: logo.svg (primary logo), favicons, og-image.png, robots.txt,
+  sitemap.xml, .well-known/security.txt.
 
 ### Design conventions
-- Warm paper background (`#f5f1e8`), near-black ink (`#16161a`), and one
-  cobalt interaction accent from the logo (`#266af3`) for buttons, selected
-  rows, highlighted lines and focus rings. Text in the accent colour uses the
-  deeper `primary-ink` shade (`#1f5ad6`) because the logo cobalt is only
-  4.2:1 on paper. No page-wide grid, glows, gradient text or floating nav.
-- The first screen is built around one question ("Where does this change
-  reach?"), one sentence, and the change report; heading and report share the
-  same left edge. Sections below use a 5/6 column split with a rule on top.
-- Status colour only appears next to a status word: `inferred` is an ink
-  chip, `unresolved` a dashed dark-amber chip. Never colour alone.
-- Body text 16px or larger; labels and captions no smaller than 13-14px.
-  Text must meet WCAG AA (4.5:1); no horizontal overflow at 390px; tap
-  targets at least 44px.
+- The visual baseline is the original dark design (website commit 3cdc87b):
+  dark navy base (`#0a1122`) with a page-wide hairline grid, per-section
+  accent via `data-tone`, the isometric layer stack, the clickable workflow
+  map and the floating hero answer card. Changes to it are copy edits
+  unless the owner asks otherwise.
+- Light "paper" panels (`.panel.paper`) are used for product surfaces:
+  problem cards, workflow map, the answer record, early-access form card.
+  Avoid full-width white sections.
+- Evidence-label colours are fixed tokens (declared/configured/observed/
+  inferred/unresolved); inside `.paper` they switch to darker AA-contrast
+  shades. Status colour always sits next to a status word.
+- Keep copy short: one short paragraph per section, no explanation repeated
+  across sections.
+- Text must meet WCAG AA (4.5:1); no horizontal overflow at 390px; tap
+  targets of at least 44px on mobile.
 
 ### Hard-won behaviour (don't regress)
-- **The change report** (`ChangeExample.astro`) is synthetic: change `a1f3c9e`
-  in `invoice-api`, deploy repo `invoice-deploy` pinned at `7c2e0b4`, with
-  the "Illustrative example" label always visible. Two environment rows:
-  eu-prod "is configured to use the changed path" (inferred), never "is
-  affected"; us-prod "revision not established", no rollout record links it
-  to this revision (unresolved). The default view shows both rows plus the
-  changed line in `app/export.py`. Each row is a toggle button
-  (`aria-pressed`, `aria-controls="report-detail"`) that swaps the evidence
-  panel to that environment's exact files, revisions and lines, or to the
-  missing-evidence explanation; a visible polite status line says what is
-  shown. The detailed reasoning lives only there; don't repeat the answer
-  elsewhere on the page. Both rows must be fully visible on first paint at
-  1440x900 and 390x844.
-- The small stacked-layers glyph in each row is an original motif echoing
-  the logo (code, configuration, rollout record); it is decorative.
-- Nothing animates in. Opening a row only scrolls when the panel is off-screen,
-  and instantly under prefers-reduced-motion.
+- **The example** is synthetic and the same everywhere (hero card, problem
+  fragments, layer labels, workflow map, answer record): change `a1f3c9e` in
+  `invoice-api`, deploy repo `invoice-deploy` at `7c2e0b4`, setting
+  `BATCH_EXPORT`, values files per environment. Each evidence panel is
+  labelled "Illustrative example · synthetic code and configuration · not
+  output from a real system" (the problem cards carry a short form of it).
+  eu-prod "is configured to use the changed
+  path" (inferred), never "is affected"; us-prod "revision not established",
+  no rollout record links it to `a1f3c9e` (unresolved).
+- **Layer by layer** (`LayerScroll.astro`) is a CSS-sticky scrollytelling
+  section: the page scrolls natively and each text block activates its layer
+  as it crosses the reading line. Do NOT intercept wheel/touch or hijack scroll
+  (every attempt at "one layer per scroll" broke on real trackpads). Desktop:
+  heading pinned left, diagram pinned right. Phone/tablet: only "Layer by layer"
+  and progress bars pinned; headline scrolls. Runtime and data layers stay in
+  the stack but are drawn dashed and captioned "not in the private preview";
+  don't present them as read.
+- **Workflow map** (`WorkflowMap.astro`): each step is a button
+  (`aria-pressed`, `aria-controls="wf-drawer"`) that opens its evidence
+  drawer. The last step (rollout record) is outside the private preview and
+  stays unresolved.
+- Under prefers-reduced-motion nothing animates and every layer renders
+  statically.
 - Signup is interest only: email, nothing else. Don't add fields asking for
   repository/production access or incident details.
 - Refresh always starts at the top: in-page links don't write `#hash`, and
-  scroll restoration is off.
+  scroll restoration is off (browser and ScrollTrigger).
 
 ## Accounts (reference, not secrets)
 - Domain layerwatch.dev on Cloudflare; hi@ and security@ forward to personal Gmail.

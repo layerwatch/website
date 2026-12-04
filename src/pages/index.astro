@@ -7,68 +7,68 @@ import WorkflowMap from '../components/WorkflowMap.astro';
 import WaitlistForm from '../components/WaitlistForm.astro';
 import LayerScroll from '../components/LayerScroll.astro';
 
-const heroQuestions = ['Where does this data actually go?', 'Which setting is live, and who set it?', 'What really reached production?'];
+const heroQuestions = ['Which environments are configured to use it?', 'Which file and line says so?', 'Where does the evidence stop?'];
 
-const sources = ['Git repositories', 'Python', 'Celery', 'Redis', 'Kubernetes', 'Helm', 'Kustomize', 'PostgreSQL', 'OpenTelemetry'];
+// What the private preview reads and cites. Code and deployment configuration only.
+const sources = ['Git repositories', 'pinned revisions', 'Helm values', 'Kustomize overlays', 'per-environment configuration', 'file and line citations'];
 
-// The hidden-datastore incident: clues an engineer has to piece together from
-// four different places. (The concurrency example lives in the hero.)
+// The clues for the hero's synthetic change, as an engineer finds them:
+// scattered across two repos and a chat thread.
 const fragments = [
-  { where: 'ingest-service · api/assets.py', what: 'producer', value: 'reports.build.delay(asset_id)', basis: 'declared', rot: '-rotate-2' },
-  { where: 'worker-service · tasks.py', what: 'consumer writes to', value: 'os.environ["REPORT_DB_URL"]', basis: 'declared', rot: 'rotate-1' },
-  { where: 'k8s · prod/report-worker', what: 'REPORT_DB_URL comes from', value: 'secret: reporting-db', basis: 'configured', rot: '-rotate-1' },
-  { where: '#backend · 3 weeks later', what: 'a customer reports a bug', value: '"wait, which database does the report page read?"', rot: 'rotate-2', question: true },
+  { where: 'app/export.py:14', what: 'invoice-api · changed in a1f3c9e', value: 'return write_batched(invoices, size=500)', basis: 'declared', rot: '-rotate-2' },
+  { where: 'app/settings.py:8', what: 'invoice-api · gated by', value: 'env_flag("BATCH_EXPORT", default=False)', basis: 'declared', rot: 'rotate-1' },
+  { where: 'values-eu-prod.yaml:6', what: 'invoice-deploy · eu-prod sets', value: 'BATCH_EXPORT: "true"', basis: 'configured', rot: '-rotate-1' },
+  { where: '#backend · release day', what: 'someone asks', value: '"is us-prod on the new export path too?"', rot: 'rotate-2', question: true },
 ];
 
 const labels = [
-  { basis: 'declared', body: 'A source file or manifest says so. It shows intent, not proof that it runs.' },
-  { basis: 'configured', body: 'A supported path from code through deploy inputs resolves to this effective value.' },
-  { basis: 'observed', body: 'A named source reported this state at a specific time, for a specific instance.' },
-  { basis: 'inferred', body: 'AI or partial analysis proposes it. Useful, clearly marked, never promoted on its own.' },
-  { basis: 'unresolved', body: 'Evidence is missing, conflicting or unsupported, so we say that instead of guessing.' },
+  { basis: 'declared', body: 'A source file says so. It shows intent, not proof that it runs.' },
+  { basis: 'configured', body: 'Deployment configuration resolves to this value for this environment.' },
+  { basis: 'observed', body: 'A named source reported this state at a specific time.' },
+  { basis: 'inferred', body: 'Reasoned from other evidence. Clearly marked and never promoted to fact.' },
+  { basis: 'unresolved', body: 'Evidence is missing or conflicting, so the answer says that instead of guessing.' },
 ];
 
-// MCP tools shown in the "For coding agents" section: [name, what it returns]
-const agentTools = [
-  ['get_workflow', 'nodes, edges, evidence and unknowns'],
-  ['get_setting', 'configured vs observed, with derivation'],
-  ['get_changes', 'what moved between two snapshots'],
-  ['get_coverage', 'missing access, stale sources, failures'],
+// What each answer gives you, shown beside the answer record.
+const gives = [
+  ['Pinned sources', 'the repositories and revisions it read'],
+  ['Cited lines', 'the file and line behind each step'],
+  ['Stated gaps', 'where the evidence stops, and why'],
 ];
 
-// Trust commitments — only points not already covered by the Layers "Access" rows.
+// Limits: what an answer will not claim.
 const principles = [
-  { title: 'Redacted before it leaves', color: '#f472b6', body: 'Sensitive values are removed before anything is stored, exported or sent to a model.', icon: 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-3.2 4M6.6 6.6C3.9 8.3 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6' },
-  { title: 'Your choice of model', color: '#a78bfa', body: 'Use a hosted model or an approved local one. The processing mode is always explicit, so you know what leaves your environment.', icon: 'M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M7 5h10v14H7z' },
-  { title: 'Deletion that sticks', color: '#fbbf24', body: 'Remove a source or revoke access, and the evidence, cached answers and exports built from it are removed too.', icon: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' },
-  { title: 'Open-source core', color: '#34d399', body: 'The collectors, evidence model, local UI and MCP server are planned as open source.', icon: 'M8 6l-6 6 6 6M16 6l6 6-6 6' },
+  { title: 'Configuration is not proof', color: '#5b9dff', body: 'A values file says what should be deployed, not what is deployed.', icon: 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-3.2 4M6.6 6.6C3.9 8.3 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6' },
+  { title: 'No guessing across a gap', color: '#fb923c', body: 'A missing rollout record stays unresolved, even when the likely answer seems obvious.', icon: 'M8 6l-6 6 6 6M16 6l6 6-6 6' },
+  { title: 'No invented intent', color: '#a78bfa', body: 'If nobody wrote down why something was built a certain way, the answer is "not recorded".', icon: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' },
+  { title: 'No accuracy figures yet', color: '#34d399', body: 'Independent evaluation is pending.', icon: 'M9 3v2M15 3v2M9 19v2M15 19v2M3 9h2M3 15h2M19 9h2M19 15h2M7 5h10v14H7z' },
 ];
 
-const partnerFit = ['Several services spread across more than one repo', 'Cross-repo investigations or handovers that keep coming back', 'Someone who can connect the relevant repos and cluster'];
+const partnerFit = ['Services configured per environment, often from a separate deploy repo', 'Changes that keep needing a trace across more than one repo'];
 
 const faqs = [
   {
-    q: "Can't Claude or ChatGPT already do this?",
-    a: 'With the same access, a strong agent can reconstruct many of these answers. It has to do it again every session and for every person. Layerwatch does the collection, identity binding, revision tracking and refresh once, keeps it current, and serves the same facts to people and agents. If your team rarely needs this, a general agent may be enough, and we would rather you knew that.',
+    q: 'Is the example on this page real?',
+    a: 'No. The service, repositories, revisions and values were written for this page. It shows the shape of an answer, not output from anyone\'s system.',
   },
   {
-    q: 'Does it need production access?',
-    a: 'It uses access you already have, scoped to one application. Missing access shows up as a coverage gap rather than a workaround, and you can start with a staging environment.',
+    q: 'What does Layerwatch read?',
+    a: 'Code repositories and deployment configuration, such as Helm or Kustomize values for each environment, each pinned to a revision. Answers cite the lines they used.',
   },
   {
-    q: 'Is it read-only?',
-    a: 'Collection is non-mutating for your business data, but "read-only" is not the whole story. Celery inspection publishes control messages over the broker, and catalog queries still use database resources. Each call is allowlisted, with rate and time limits.',
+    q: "Can't a coding agent already do this?",
+    a: 'With the same access, a capable agent can reconstruct many of these answers. Layerwatch focuses on making each step checkable: pinned sources, cited lines and stated gaps. If your team rarely needs that, a general agent may be enough.',
   },
   {
-    q: 'Will it tell me why something was built this way?',
-    a: 'Only if someone recorded it. We can explain what an index or cache does and what the evidence suggests it helps with. If the original decision was never written down, the answer is "not recorded", not an invented backstory.',
+    q: 'What does signing up involve?',
+    a: 'Only your email address. We will reply personally about early access. This site never asks for repository access, production access or incident details.',
   },
 ];
 ---
 
 <Layout
-  title="Layerwatch — know what your system actually does"
-  description="Layerwatch joins your repositories, deployment config and running infrastructure into one evidence-backed map of each workflow, for engineers and their coding agents."
+  title="Layerwatch — which environments could this change affect?"
+  description="Trace a change across code and deployment configuration. Open the lines behind each answer and see where the evidence stops."
 >
   <div id="ambient" data-tone="blue" aria-hidden="true"></div>
   <div id="progress" aria-hidden="true"></div>
@@ -87,16 +87,15 @@ const faqs = [
               <span class="absolute inline-flex h-full w-full rounded-full bg-observed opacity-60 motion-safe:animate-ping"></span>
               <span class="relative inline-flex w-2 h-2 rounded-full bg-observed"></span>
             </span>
-            Private preview · for Python, Celery &amp; Kubernetes teams
+            Private preview · code and deployment configuration
           </p>
 
           <h1 class="hero-in display text-[2.6rem] sm:text-[3.4rem] lg:text-[3.9rem] mb-6">
-            Know what your system <span class="serif-accent gradient-text text-[1.12em] pr-1">actually</span> does.
+            Which environments could <span class="serif-accent gradient-text text-[1.12em] pr-1">this change</span> affect?
           </h1>
 
           <p class="hero-in text-lg text-text-muted leading-relaxed max-w-lg mx-auto lg:mx-0 mb-7">
-            Your app's behaviour is split across repos, deploy config and running infrastructure, and they often disagree.
-            Layerwatch joins them and shows what's really live, with the evidence. For engineers and their coding agents.
+            Trace a change across code and deployment configuration. Open the lines behind each answer and see where the evidence stops.
           </p>
 
           <ul class="hero-in space-y-2 mb-9 text-[15px] text-text max-w-md mx-auto lg:mx-0 text-left inline-block lg:block">
@@ -120,7 +119,7 @@ const faqs = [
     </section>
 
     <!-- ============ SOURCES MARQUEE ============ -->
-    <section aria-label="Sources Layerwatch reads" class="relative border-y border-border-subtle bg-[#0c1428] py-5">
+    <section aria-label="What Layerwatch reads and cites" class="relative border-y border-border-subtle bg-[#0c1428] py-5">
       <div class="marquee overflow-hidden">
         <div class="marquee-track">
           {[0, 1].map((dup) => (
@@ -145,11 +144,10 @@ const faqs = [
             The answer is never <span class="serif-accent tone-accent">in one place.</span>
           </h2>
           <div class="space-y-4 text-text-muted leading-relaxed text-[17px]">
-            <p>A producer in one repo. A consumer in another. A queue picked by config. A value overridden at deploy time. A new database nobody mentioned until a customer reported a bug.</p>
-            <p>Docs generated from one repository can be perfectly coherent and still answer the wrong question. Every investigation starts from scratch, usually by pinging whoever built it.</p>
+            <p>The change is in one repo. The setting that gates it is read in another file. Its value is set per environment in a deploy repo. Every trace starts from scratch, usually by pinging whoever shipped it.</p>
           </div>
           <p class="mt-8 font-mono text-sm text-text">
-            Two repos, a Kubernetes secret and a Slack thread. Nobody had the whole picture. <span class="text-text-dim">→</span>
+            Two repos, a values file and a chat thread. Nobody had the whole picture. <span class="text-text-dim">→</span>
           </p>
         </div>
 
@@ -167,6 +165,7 @@ const faqs = [
               <p class={f.question ? 'mt-1.5 text-[17px] leading-snug text-text font-medium' : 'mt-1.5 font-mono text-[14px] leading-snug text-text break-words'}>{f.value}</p>
             </div>
           ))}
+          <p class="sm:col-span-2 sm:mt-8 text-[12.5px] text-text-muted text-center relative">Illustrative example · synthetic code and configuration · not output from a real system</p>
         </div>
       </div>
     </section>
@@ -180,10 +179,10 @@ const faqs = [
         <div class="reveal grid lg:grid-cols-2 gap-6 lg:gap-16 items-end mb-12">
           <div>
             <p class="eyebrow mb-5">Workflow map</p>
-            <h2 class="display text-4xl sm:text-5xl">Follow one workflow, <span class="serif-accent tone-accent">not the whole company.</span></h2>
+            <h2 class="display text-4xl sm:text-5xl">Follow one change, <span class="serif-accent tone-accent">not the whole codebase.</span></h2>
           </div>
           <p class="text-text-muted text-[17px] leading-relaxed">
-            Remember the Slack question, "which database does the report page read?" This is the whole path from API to database, with evidence on every link. Click any step.
+            The path from the changed line to each environment, with evidence on every link. Click any step.
           </p>
         </div>
 
@@ -207,24 +206,23 @@ const faqs = [
       </div>
     </section>
 
-    <!-- ============ AGENTS / MCP ============ -->
-    <section id="agents" data-tone="violet" class="relative px-6 py-20 sm:py-24 overflow-hidden">
+    <!-- ============ EVIDENCE: the answer as a record ============ -->
+    <section id="evidence" data-tone="violet" class="relative px-6 py-20 sm:py-24 overflow-hidden">
       <div class="relative max-w-6xl mx-auto grid lg:grid-cols-[0.9fr_1.1fr] gap-14 items-center">
         <div class="reveal">
-          <p class="eyebrow mb-5">For coding agents</p>
-          <h2 class="display text-4xl sm:text-5xl mb-6">Your agent gets the same facts, <span class="serif-accent tone-accent">and the same limits.</span></h2>
+          <p class="eyebrow mb-5">Evidence</p>
+          <h2 class="display text-4xl sm:text-5xl mb-6">An answer is only as good as <span class="serif-accent tone-accent">what it can show.</span></h2>
           <p class="text-text-muted text-[17px] leading-relaxed mb-8">
-            A local MCP server exposes typed, bounded tools. Claude Code, Cursor or any MCP client can pull the workflow, a setting's derivation or the coverage gaps without re-reading five repos every session.
+            Each answer carries what you need to check it yourself.
           </p>
           <ul class="space-y-3 text-[15px]">
-            {agentTools.map(([fn, d]) => (
+            {gives.map(([title, d]) => (
               <li class="flex gap-3 items-baseline">
-                <code class="font-mono text-[13px] code-fn shrink-0">{fn}</code>
+                <span class="font-mono text-[13px] code-fn shrink-0 w-32">{title}</span>
                 <span class="text-text-muted">{d}</span>
               </li>
             ))}
           </ul>
-          <p class="mt-8 text-sm text-text-dim">No shell tool. No arbitrary SQL. No cluster mutation.</p>
         </div>
 
         <div class="reveal relative">
@@ -234,38 +232,40 @@ const faqs = [
               <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f57]/70"></span>
               <span class="w-2.5 h-2.5 rounded-full bg-[#febc2e]/70"></span>
               <span class="w-2.5 h-2.5 rounded-full bg-[#28c840]/70"></span>
-              <span class="ml-3 font-mono text-xs text-text-dim">mcp · layerwatch (stdio)</span>
+              <span class="ml-3 text-[12.5px] text-text-muted">Illustrative example · synthetic code and configuration · not output from a real system</span>
             </div>
-            <pre tabindex="0" aria-label="Example MCP tool call and result" class="p-5 sm:p-6 font-mono text-[12.5px] leading-[1.75] overflow-x-auto"><code><span class="code-dim">→ tool call</span>
-<span class="code-fn">get_setting</span>(workload=<span class="code-str">"report-worker"</span>, setting=<span class="code-str">"concurrency"</span>, env=<span class="code-str">"prod"</span>)
+            <pre tabindex="0" aria-label="Illustrative answer record with sources, cited lines and a stated gap" class="p-5 sm:p-6 font-mono text-[11.5px] sm:text-[12.5px] leading-[1.75] overflow-x-auto"><code><span class="code-dim">question</span>
+which environments could
+<span class="code-fn">invoice-api</span> @ <span class="code-str">a1f3c9e</span> reach?
 
-<span class="code-dim">← result</span>
-{"{"}
-  <span class="code-key">"snapshot"</span>: <span class="code-str">"snap_0928_1422"</span>,
-  <span class="code-key">"configured"</span>: {"{"} <span class="code-key">"value"</span>: <span class="code-num">30</span>, <span class="code-key">"basis"</span>: <span class="code-str">"configured"</span> {"}"},
-  <span class="code-key">"observed"</span>: [
-    {"{"} <span class="code-key">"instance"</span>: <span class="code-str">"report-worker-7f9c"</span>, <span class="code-key">"value"</span>: <span class="code-num">30</span>,
-      <span class="code-key">"observed_at"</span>: <span class="code-str">"2026-09-28T14:22:07Z"</span> {"}"}
-  ],
-  <span class="code-key">"shadowed"</span>: [<span class="code-str">"settings.py:12 default=8"</span>],
-  <span class="code-key">"conflicts"</span>: [<span class="code-str">"ConfigMap now 50; pods predate edit"</span>],
-  <span class="code-key">"limitations"</span>: [<span class="code-str">"report-worker-2c1d runs the previous image"</span>]
-{"}"}<span class="caret"></span></code></pre>
+<span class="code-key">sources</span>  <span class="code-str">invoice-api@a1f3c9e</span>
+         <span class="code-str">invoice-deploy@7c2e0b4</span>
+
+<span class="code-key">eu-prod</span>  <span class="code-num">inferred</span>
+  is configured to use the changed path
+  values-eu-prod.yaml:3   <span class="code-num">configured</span>
+  values-eu-prod.yaml:6   <span class="code-num">configured</span>
+  app/export.py:13-14     <span class="code-num">declared</span>
+
+<span class="code-key">us-prod</span>  <span class="code-num">unresolved</span>
+  revision not established
+  values-us-prod.yaml:3   set at deploy
+  no rollout record links it to a1f3c9e<span class="caret"></span></code></pre>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============ PRINCIPLES ============ -->
-    <section id="trust" data-tone="teal" class="relative px-6 py-20 sm:py-24">
+    <!-- ============ LIMITS ============ -->
+    <section id="limits" data-tone="teal" class="relative px-6 py-20 sm:py-24">
       <div class="max-w-6xl mx-auto">
         <div class="reveal grid lg:grid-cols-2 gap-6 lg:gap-16 items-end mb-14">
           <div>
-            <p class="eyebrow mb-5">Trust</p>
-            <h2 class="display text-4xl sm:text-5xl">Built to be trusted <span class="serif-accent tone-accent">with access.</span></h2>
+            <p class="eyebrow mb-5">Limits</p>
+            <h2 class="display text-4xl sm:text-5xl">An answer stops <span class="serif-accent tone-accent">where the evidence stops.</span></h2>
           </div>
           <p class="text-text-muted text-[17px] leading-relaxed">
-            The access each layer needs is listed above. On top of that, four commitments about your data. We won't promise "no approval needed", but we'll make approval easy.
+            Four things an answer will not claim.
           </p>
         </div>
 
@@ -311,9 +311,9 @@ const faqs = [
       <div class="relative max-w-5xl mx-auto panel border-spin rounded-[28px] p-8 sm:p-12 lg:p-14 grid lg:grid-cols-[1fr_1fr] gap-12">
         <div>
           <p class="eyebrow mb-5">Early access</p>
-          <h2 class="display text-4xl sm:text-[2.9rem] mb-6">Lost an afternoon tracing a workflow <span class="serif-accent tone-accent">across repos?</span></h2>
+          <h2 class="display text-4xl sm:text-[2.9rem] mb-6">Tracing changes <span class="serif-accent tone-accent">across environments?</span></h2>
           <p class="text-text-muted leading-relaxed mb-6">
-            We're opening early access to a small number of backend teams running Python, Celery and Kubernetes. We'll set it up with you and check together whether it actually saves your team time.
+            We are opening early access to a small number of backend teams whose services are configured per environment. Leave a work email and we will get in touch personally.
           </p>
           <p class="text-[13px] font-mono uppercase tracking-[0.12em] text-text-dim mb-3">A good fit if you have</p>
           <ul class="space-y-2.5 text-[15px] text-text-muted">
@@ -380,7 +380,7 @@ const faqs = [
       const staggerIn = (selector: string, trigger: string) =>
         gsap.from(selector, { opacity: 0, y: 16, duration: 0.5, stagger: 0.06, ease: 'power2.out', scrollTrigger: { trigger, start: 'top 92%', once: true } });
 
-      staggerIn('.principle', '#trust .grid');
+      staggerIn('.principle', '#limits .grid');
       staggerIn('.label-card', '#map .label-card');
 
       gsap.from('.frag', {
