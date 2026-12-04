@@ -13,20 +13,7 @@ const does = [
   { title: 'Explicit unknowns', body: 'When a link in the chain is missing, the answer says so and stops there instead of filling the gap.' },
 ];
 
-const doesNot = [
-  'Treat configuration as proof of what is running. A values file says what should be deployed, not what is deployed.',
-  'Guess across a gap. A missing rollout record stays unresolved, even when the likely answer seems obvious.',
-  'Invent intent. If nobody wrote down why something was built a certain way, the answer is "not recorded".',
-  'Quote accuracy figures. Independent evaluation is pending.',
-];
-
-const labels = [
-  { basis: 'declared', body: 'A source file says so. It shows intent, not proof that it runs.' },
-  { basis: 'configured', body: 'Deployment configuration resolves to this value for this environment.' },
-  { basis: 'observed', body: 'A named source reported this state at a specific time.' },
-  { basis: 'inferred', body: 'Reasoned from other evidence. Clearly marked and never promoted to fact.' },
-  { basis: 'unresolved', body: 'Evidence is missing or conflicting, so the answer says that instead of guessing.' },
-];
+const labels = ['declared', 'configured', 'observed', 'inferred', 'unresolved'];
 
 const faqs = [
   {
@@ -36,10 +23,6 @@ const faqs = [
   {
     q: 'What does Layerwatch read?',
     a: 'Code repositories and deployment configuration, such as Helm or Kustomize values for each environment, each pinned to a revision. Answers cite the lines they used.',
-  },
-  {
-    q: 'Will it tell me which revision an environment is running?',
-    a: 'Only when the evidence establishes it. Configuration says what should be deployed. Without a record that links an environment to a revision, the answer is unresolved.',
   },
   {
     q: "Can't a coding agent already do this?",
@@ -53,139 +36,87 @@ const faqs = [
 ---
 
 <Layout
-  title="Layerwatch — which environments could this change affect?"
+  title="Layerwatch — where does this change reach?"
   description="Trace a change across code and deployment configuration. Open the lines behind each answer and see where the evidence stops."
 >
-  <div id="ambient" data-tone="blue" aria-hidden="true"></div>
   <Nav />
 
-  <main id="main" class="relative z-10">
+  <main id="main">
 
-    <!-- ============ HERO + EXAMPLE ============ -->
-    <section class="aurora relative px-4 sm:px-6 pt-[5.5rem] sm:pt-28 pb-16 sm:pb-20 overflow-hidden">
-      <div class="absolute inset-0 hairline-grid pointer-events-none"></div>
-
-      <!-- intro and answer card side by side on desktop; the snippet view spans below -->
-      <div class="relative max-w-6xl mx-auto grid lg:grid-cols-[1fr_1.08fr] gap-x-14 gap-y-6 lg:gap-y-12 items-center">
-        <div class="text-center lg:text-left">
-          <p class="inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-surface/60 backdrop-blur px-3.5 py-1.5 text-[13px] text-text-muted mb-4 sm:mb-7">
-            Private preview · code and deployment configuration
-          </p>
-
-          <h1 class="display text-[2.35rem] sm:text-[3.2rem] lg:text-[3.6rem] mb-4 sm:mb-6">
-            Which environments could <span class="serif-accent gradient-text text-[1.1em] pr-1">this change</span> affect?
-          </h1>
-
-          <p class="text-[16px] sm:text-lg text-text-muted leading-relaxed max-w-xl mx-auto lg:mx-0 mb-5 sm:mb-8">
-            Trace a change across code and deployment configuration. Open the lines behind each answer and see where the evidence stops.
-          </p>
-
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3">
-            <a href="#example" class="btn-primary">
-              Explore the example
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></svg>
-            </a>
-            <a href="#early-access" class="btn-secondary">Request early access</a>
-          </div>
-        </div>
+    <!-- ============ FIRST SCREEN: the question and the change report ============ -->
+    <section class="px-4 sm:px-8 pt-6 sm:pt-12 lg:pt-14 pb-16 sm:pb-24">
+      <div class="max-w-6xl mx-auto">
+        <p class="kicker mb-3 sm:mb-4">Private preview · code and deployment configuration</p>
+        <h1 class="display text-[2.3rem] sm:text-[3.4rem] lg:text-[4rem] mb-3 sm:mb-4">Where does this change reach?</h1>
+        <p class="text-[17px] sm:text-[19px] text-text-muted leading-relaxed max-w-2xl mb-5 sm:mb-8">
+          Trace a change through code and deployment configuration, shown here with a synthetic example.
+        </p>
 
         <ChangeExample />
       </div>
     </section>
 
     <!-- ============ EVIDENCE AND LIMITS ============ -->
-    <section id="evidence" data-tone="teal" class="band relative px-4 sm:px-6 py-16 sm:py-20 scroll-mt-24">
-      <div class="max-w-6xl mx-auto">
-        <div class="grid lg:grid-cols-2 gap-6 lg:gap-16 items-end mb-12 sm:mb-14">
-          <div>
-            <p class="eyebrow mb-5">Evidence and limits</p>
-            <h2 class="display text-4xl sm:text-5xl">An answer is only as good as <span class="serif-accent tone-accent">what it can show.</span></h2>
-          </div>
-          <p class="text-text-muted text-[17px] leading-relaxed">
+    <section id="evidence" class="px-4 sm:px-8 pb-16 sm:pb-24 scroll-mt-6">
+      <div class="max-w-6xl mx-auto rule-top pt-10 sm:pt-14 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-6 gap-y-8">
+        <div class="lg:pr-10">
+          <h2 class="display text-[2rem] sm:text-[2.5rem] mb-4">Evidence and limits</h2>
+          <p class="text-[17px] text-text-muted leading-relaxed">
             Layerwatch reads code and deployment configuration and joins them per environment. What matters is that you can check each step, and see clearly where the evidence runs out.
           </p>
         </div>
-
-        <div class="grid lg:grid-cols-2 gap-12 lg:gap-16">
-          <div>
-            <h3 class="meta-label mb-4">What each answer gives you</h3>
-            <ul class="rule-list">
-              {does.map((d) => (
-                <li class="py-5">
-                  <p class="text-text text-[18px] font-medium mb-1.5">{d.title}</p>
-                  <p class="text-[16px] text-text-muted leading-relaxed">{d.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3 class="meta-label mb-4">What it does not do</h3>
-            <ul class="rule-list">
-              {doesNot.map((t) => (
-                <li class="flex gap-4 py-5 text-[16px] text-text-muted leading-relaxed">
-                  <span class="text-text-dim shrink-0" aria-hidden="true">&ndash;</span>
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        <div class="mt-14 sm:mt-16 grid lg:grid-cols-[0.8fr_1.2fr] gap-6 lg:gap-16">
-          <p class="text-[18px] text-text-muted leading-relaxed">
-            Every claim carries one of five labels. <span class="text-text">No blended confidence score.</span>
-          </p>
-          <dl class="rule-list">
-            {labels.map((l) => (
-              <div class="grid sm:grid-cols-[8.5rem_1fr] gap-x-6 gap-y-2 py-4 items-baseline">
-                <dt><span class={`chip chip-${l.basis}`}>{l.basis}</span></dt>
-                <dd class="text-[16px] text-text-muted leading-relaxed">{l.body}</dd>
-              </div>
+        <div>
+          <ul class="rule-list">
+            {does.map((d) => (
+              <li class="py-4">
+                <p class="text-text text-[17px] font-semibold mb-1">{d.title}</p>
+                <p class="text-[16px] text-text-muted leading-relaxed">{d.body}</p>
+              </li>
             ))}
-          </dl>
+          </ul>
+          <p class="text-[16px] text-text-muted leading-relaxed mt-5">
+            Every claim carries one of five labels:
+            {labels.map((l, i) => <><code class="font-mono text-[15px] text-text">{l}</code>{i < labels.length - 1 ? ', ' : '. '}</>)}
+            <span class="text-text">No blended confidence score.</span>
+            A values file says what should be deployed, not what is deployed. Independent evaluation is pending.
+          </p>
         </div>
       </div>
     </section>
 
     <!-- ============ EARLY ACCESS ============ -->
-    <section id="early-access" data-tone="blue" class="relative px-4 sm:px-6 py-16 sm:py-20 overflow-hidden scroll-mt-24">
-      <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse 50% 60% at 50% 50%, rgba(59,130,246,0.14), transparent)"></div>
-
-      <div class="relative max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-        <div>
-          <p class="eyebrow mb-5">Early access</p>
-          <h2 class="display text-4xl sm:text-5xl mb-6">Tracing changes across <span class="serif-accent tone-accent">environments?</span></h2>
+    <section id="early-access" class="px-4 sm:px-8 pb-16 sm:pb-24 scroll-mt-6">
+      <div class="max-w-6xl mx-auto rule-top pt-10 sm:pt-14 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-6 gap-y-8">
+        <div class="lg:pr-10">
+          <h2 class="display text-[2rem] sm:text-[2.5rem] mb-4">Tracing changes across environments?</h2>
           <p class="text-[17px] text-text-muted leading-relaxed">
             We are opening early access to a small number of backend teams whose services are configured per environment. Leave a work email and we will get in touch personally.
           </p>
         </div>
-        <div class="panel paper rounded-2xl p-6 sm:p-8">
+        <div class="report p-5 sm:p-7">
           <WaitlistForm id="early" />
-          <p class="text-[14px] text-text-muted leading-relaxed mt-1">
+          <p class="text-[15px] text-text-muted leading-relaxed mt-1">
             We only ask for an email here. Please don't send code, configuration or incident details through this form.
-            We use your email only to follow up about early access, and to tell you if our privacy policy materially changes. <a href="/privacy" class="underline underline-offset-4 hover:text-text">Privacy</a>
+            We use your email only to follow up about early access, and to tell you if our privacy policy materially changes. <a href="/privacy" class="link">Privacy</a>
           </p>
         </div>
       </div>
     </section>
 
     <!-- ============ FAQ ============ -->
-    <section id="faq" data-tone="indigo" class="relative px-4 sm:px-6 py-16 sm:py-20 scroll-mt-24">
-      <div class="max-w-3xl mx-auto">
-        <div class="text-center mb-12">
-          <p class="eyebrow mb-5 justify-center">FAQ</p>
-          <h2 class="display text-4xl sm:text-5xl">Fair questions.</h2>
-        </div>
-        <div class="divide-y divide-border-subtle border-y border-border-subtle">
+    <section id="faq" class="px-4 sm:px-8 pb-16 sm:pb-24 scroll-mt-6">
+      <div class="max-w-6xl mx-auto rule-top pt-10 sm:pt-14 grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-6 gap-y-6">
+        <h2 class="display text-[2rem] sm:text-[2.5rem] lg:pr-10">Fair questions.</h2>
+        <div class="border-y border-border-subtle divide-y divide-border-subtle">
           {faqs.map((f) => (
-            <details class="faq group py-2">
+            <details class="faq group">
               <summary class="flex items-center justify-between gap-6 py-4 min-h-11 text-left">
                 <span class="text-text text-[17px] font-medium">{f.q}</span>
-                <span class="faq-icon shrink-0 w-8 h-8 rounded-full border border-border-strong flex items-center justify-center text-text-muted group-hover:text-white">
+                <span class="faq-icon shrink-0 w-8 h-8 rounded-full border border-border-strong flex items-center justify-center text-text-muted group-hover:text-text">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                 </span>
               </summary>
-              <p class="pb-5 pr-4 sm:pr-12 text-text-muted leading-relaxed">{f.a}</p>
+              <p class="pb-5 pr-4 sm:pr-12 text-[16px] text-text-muted leading-relaxed">{f.a}</p>
             </details>
           ))}
         </div>
@@ -194,18 +125,4 @@ const faqs = [
   </main>
 
   <Footer />
-
-  <!-- Ambient colour follows the section in view (decorative; no motion when reduced) -->
-  <script>
-    const ambient = document.getElementById('ambient');
-    if (ambient && 'IntersectionObserver' in window) {
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((e) => {
-          // the hero has no data-tone of its own and uses the default blue
-          if (e.isIntersecting) ambient.dataset.tone = (e.target as HTMLElement).dataset.tone ?? 'blue';
-        });
-      }, { rootMargin: '-45% 0px -45% 0px' });
-      document.querySelectorAll('.aurora, section[data-tone]').forEach((s) => io.observe(s));
-    }
-  </script>
 </Layout>

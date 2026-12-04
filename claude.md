@@ -54,45 +54,50 @@ specification maintained in the private planning repository (not in this repo).
   Section order: hero + example (`#example`) → evidence and limits
   (`#evidence`) → early access (`#early-access`, the only signup form) → FAQ
   (`#faq`). Nav and Footer anchors must point at these ids.
-- `src/components/`: Nav (desktop links + mobile menu), Footer, ChangeExample
-  (the illustrative change example: answer card plus snippet view, placed by
-  the hero grid), WaitlistForm
-  (email-only early-access form; Formspree).
+- `src/components/`: Nav (plain masthead: logo, text links, one action;
+  links collapse to the footer on phones), Footer, ChangeExample (the
+  illustrative change report), WaitlistForm (email-only early-access form;
+  Formspree).
 - `src/layouts/Layout.astro` (head, canonical, social tags, fonts, scroll/hash
   handling), `LegalLayout.astro` (privacy, terms), `src/pages/404.astro`.
-- `public/`: logo.svg (primary logo), favicons, og-image.png, robots.txt,
-  sitemap.xml, .well-known/security.txt.
+- `public/`: logo.svg (primary logo, white wordmark for dark backgrounds),
+  logo-ink.svg (same artwork with a near-black wordmark, used on the paper
+  site), favicons, og-image.png, robots.txt, sitemap.xml,
+  .well-known/security.txt.
 
 ### Design conventions
-- Dark navy base (`#0a1122`) with a page-wide hairline grid; per-section accent
-  via `data-tone`. Light "paper" panels (`.paper`) are used for product
-  surfaces: the example's snippet view and the early-access form card.
-  Avoid full-width white sections. Keep the page calm: one answer card,
-  typographic lists with hairline rules instead of walls of small cards, no
-  card nested in a card, body text at 16px or larger.
-- Evidence-label colours are fixed tokens (declared/configured/observed/
-  inferred/unresolved); inside `.paper` they switch to darker AA-contrast shades.
-- Text must meet WCAG AA (4.5:1); no horizontal overflow at 390px; tap
-  targets ≥44px on mobile.
+- Warm paper background (`#f5f1e8`), near-black ink (`#16161a`), and one
+  cobalt interaction accent from the logo (`#266af3`) for buttons, selected
+  rows, highlighted lines and focus rings. Text in the accent colour uses the
+  deeper `primary-ink` shade (`#1f5ad6`) because the logo cobalt is only
+  4.2:1 on paper. No page-wide grid, glows, gradient text or floating nav.
+- The first screen is built around one question ("Where does this change
+  reach?"), one sentence, and the change report; heading and report share the
+  same left edge. Sections below use a 5/6 column split with a rule on top.
+- Status colour only appears next to a status word: `inferred` is an ink
+  chip, `unresolved` a dashed dark-amber chip. Never colour alone.
+- Body text 16px or larger; labels and captions no smaller than 13-14px.
+  Text must meet WCAG AA (4.5:1); no horizontal overflow at 390px; tap
+  targets at least 44px.
 
 ### Hard-won behaviour (don't regress)
-- **The hero example** (`ChangeExample.astro`) is synthetic: change `a1f3c9e`
-  in `invoice-api`, deploy repo `invoice-deploy` at `7c2e0b4`. Its supported
-  finding is worded "eu-prod is configured to use the changed path" (label:
-  inferred), never "eu-prod is affected", which would imply the change reached
-  production. The gap: no rollout record links us-prod to `a1f3c9e`
-  (unresolved). The answer is shown once, in a single answer card beside the
-  hero intro (below it on phones), with one paper snippet view under both.
-  The card stays compact (fits a 1440x900 first view): answer box, three
-  "how we know" rows, the us-prod gap; the longer explanations sit at the
-  top of the snippet view.
-  At 390x844 the eu-prod finding, its environment and revision must be
-  visible on first paint; keep them there.
-- **The example answers without animation.** The findings are server-rendered
-  and visible on first paint; nothing fades in. The "open lines" buttons
-  highlight cited lines (with label text on each line, not colour alone), set
-  `aria-pressed`, update a polite live region, and only scroll when the first
-  cited line is off-screen (instant under prefers-reduced-motion).
+- **The change report** (`ChangeExample.astro`) is synthetic: change `a1f3c9e`
+  in `invoice-api`, deploy repo `invoice-deploy` pinned at `7c2e0b4`, with
+  the "Illustrative example" label always visible. Two environment rows:
+  eu-prod "is configured to use the changed path" (inferred), never "is
+  affected"; us-prod "revision not established", no rollout record links it
+  to this revision (unresolved). The default view shows both rows plus the
+  changed line in `app/export.py`. Each row is a toggle button
+  (`aria-pressed`, `aria-controls="report-detail"`) that swaps the evidence
+  panel to that environment's exact files, revisions and lines, or to the
+  missing-evidence explanation; a visible polite status line says what is
+  shown. The detailed reasoning lives only there; don't repeat the answer
+  elsewhere on the page. Both rows must be fully visible on first paint at
+  1440x900 and 390x844.
+- The small stacked-layers glyph in each row is an original motif echoing
+  the logo (code, configuration, rollout record); it is decorative.
+- Nothing animates in. Opening a row only scrolls when the panel is off-screen,
+  and instantly under prefers-reduced-motion.
 - Signup is interest only: email, nothing else. Don't add fields asking for
   repository/production access or incident details.
 - Refresh always starts at the top: in-page links don't write `#hash`, and

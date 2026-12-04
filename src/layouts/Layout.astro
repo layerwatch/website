@@ -3,8 +3,6 @@
 // to a third-party font CDN.
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
 import '../styles/global.css';
 
 interface Props {
@@ -23,7 +21,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#0a1122" />
+    <meta name="theme-color" content="#f5f1e8" />
     <link rel="canonical" href={canonical} />
 
     <!-- Open Graph -->
@@ -48,7 +46,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <title>{title}</title>
   </head>
   <body class="bg-background text-text antialiased font-sans">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-white">Skip to content</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-text focus:text-white">Skip to content</a>
     <slot />
 
     <script>

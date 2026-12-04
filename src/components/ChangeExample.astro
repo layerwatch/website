@@ -1,265 +1,286 @@
 ---
-// Hero example: one change, two environments, one supported answer and one
-// explicit gap. Everything here is ILLUSTRATIVE and written for this page:
-// the service (invoice-api), the deploy repo (invoice-deploy), the revisions
-// (a1f3c9e, 7c2e0b4), file paths and values are synthetic. Keep names, paths,
-// line numbers and values identical across the answer card and the snippet view.
+// The change report: the page's one example. Everything here is ILLUSTRATIVE
+// and written for this page: the service (invoice-api), the deploy repo
+// (invoice-deploy), the revisions (a1f3c9e, 7c2e0b4), file paths and values
+// are synthetic. Keep names, paths, line numbers and values identical across
+// the rows, the default excerpt and the evidence views.
 //
-// Layout: the component renders two blocks (the answer card and the snippet
-// view) inside a `display: contents` wrapper, so the page's hero grid places
-// the card beside the intro and the snippet view below both.
+// Default view: the two environment outcomes plus a short highlighted source
+// excerpt (the changed line). Each environment row is a toggle button
+// (aria-pressed, aria-controls) that swaps the evidence panel to that
+// environment: the exact files, revisions and lines for eu-prod, or the
+// missing evidence for us-prod. A visible polite status line says what is
+// shown. Nothing animates in; scrolling respects prefers-reduced-motion.
 //
-// Behaviour: the answer is server-rendered and visible immediately (no intro
-// animation). Each finding has a button that highlights its cited lines in the
-// snippet view, labels each line with its evidence label (text, not colour
-// alone) and brings the first line into view. Works with keyboard; scrolling
-// respects prefers-reduced-motion.
+// The small stacked-layers glyph in each row echoes the logo: top layer =
+// code at the change, middle = deployment configuration, bottom = a record of
+// what was rolled out. It is decorative; the status words carry the meaning.
 
 const CODE_REV = 'a1f3c9e';
 const DEPLOY_REV = '7c2e0b4';
 
-type Basis = 'declared' | 'configured' | 'observed' | 'inferred' | 'unresolved';
-type Line = { n: number; text: string; cite?: 'f1' | 'f2'; basis?: Basis; tag?: string };
-type File = { repo: string; rev: string; path: string; lines: Line[]; excerpt?: boolean };
+type Line = { n: number; text: string; cite?: boolean; gap?: boolean; basis?: string; note?: string };
+type Source = { repo: string; rev: string; path: string; lines: Line[]; where: string; excerpt?: boolean };
 
-const files: File[] = [
+const exportFile = (cites: boolean): Source => ({
+  repo: 'invoice-api', rev: CODE_REV, path: 'app/export.py', excerpt: true,
+  where: cites ? 'lines 13-14' : 'line 14',
+  lines: [
+    { n: 12, text: 'def export_invoices(invoices):' },
+    { n: 13, text: '    if settings.BATCH_EXPORT:', ...(cites ? { cite: true, basis: 'declared', note: 'branch' } : {}) },
+    { n: 14, text: '        return write_batched(invoices, size=500)', cite: true, basis: cites ? 'declared' : undefined, note: `changed in ${CODE_REV}` },
+    { n: 15, text: '    return write_each(invoices)' },
+  ],
+});
+
+const euSources: Source[] = [
   {
-    repo: 'invoice-deploy', rev: DEPLOY_REV, path: 'values-eu-prod.yaml',
+    repo: 'invoice-deploy', rev: DEPLOY_REV, path: 'values-eu-prod.yaml', where: 'lines 3, 6',
     lines: [
       { n: 1, text: 'service: invoice-api' },
       { n: 2, text: 'image:' },
-      { n: 3, text: `  tag: ${CODE_REV}`, cite: 'f1', basis: 'configured', tag: 'revision' },
+      { n: 3, text: `  tag: ${CODE_REV}`, cite: true, basis: 'configured', note: 'revision' },
       { n: 4, text: 'env:' },
       { n: 5, text: '  REGION: eu' },
-      { n: 6, text: '  BATCH_EXPORT: "true"', cite: 'f1', basis: 'configured', tag: 'setting on' },
+      { n: 6, text: '  BATCH_EXPORT: "true"', cite: true, basis: 'configured', note: 'setting on' },
     ],
   },
   {
-    repo: 'invoice-deploy', rev: DEPLOY_REV, path: 'values-us-prod.yaml',
+    repo: 'invoice-api', rev: CODE_REV, path: 'app/settings.py', where: 'line 8', excerpt: true,
+    lines: [
+      { n: 8, text: 'BATCH_EXPORT = env_flag("BATCH_EXPORT", default=False)', cite: true, basis: 'declared', note: 'reads setting' },
+    ],
+  },
+  exportFile(true),
+];
+
+const usSources: Source[] = [
+  {
+    repo: 'invoice-deploy', rev: DEPLOY_REV, path: 'values-us-prod.yaml', where: 'lines 3, 6',
     lines: [
       { n: 1, text: 'service: invoice-api' },
       { n: 2, text: 'image:' },
-      { n: 3, text: '  tag: ""  # set at deploy time', cite: 'f2', basis: 'unresolved', tag: 'no revision' },
+      { n: 3, text: '  tag: ""  # set at deploy time', gap: true, basis: 'unresolved', note: 'no revision' },
       { n: 4, text: 'env:' },
       { n: 5, text: '  REGION: us' },
-      { n: 6, text: '  BATCH_EXPORT: "true"', cite: 'f2', basis: 'configured', tag: 'setting on' },
-    ],
-  },
-  {
-    repo: 'invoice-api', rev: CODE_REV, path: 'app/settings.py', excerpt: true,
-    lines: [
-      { n: 8, text: 'BATCH_EXPORT = env_flag("BATCH_EXPORT", default=False)', cite: 'f1', basis: 'declared', tag: 'reads setting' },
-    ],
-  },
-  {
-    repo: 'invoice-api', rev: CODE_REV, path: 'app/export.py', excerpt: true,
-    lines: [
-      { n: 12, text: 'def export_invoices(invoices):' },
-      { n: 13, text: '    if settings.BATCH_EXPORT:', cite: 'f1', basis: 'declared', tag: 'branch' },
-      { n: 14, text: '        return write_batched(invoices, size=500)', cite: 'f1', basis: 'declared', tag: `changed in ${CODE_REV}` },
-      { n: 15, text: '    return write_each(invoices)' },
+      { n: 6, text: '  BATCH_EXPORT: "true"', cite: true, basis: 'configured', note: 'setting on' },
     ],
   },
 ];
 
-// "How we know" rows for the eu-prod finding: same lines as the snippet view.
-const f1Evidence = [
-  { basis: 'configured', where: 'values-eu-prod.yaml:3, 6', what: `image tag ${CODE_REV}, BATCH_EXPORT: "true"` },
-  { basis: 'declared', where: 'app/settings.py:8', what: 'code reads BATCH_EXPORT' },
-  { basis: 'declared', where: 'app/export.py:13-14', what: 'the change is inside that branch' },
-];
+const changeExcerpt = exportFile(false);
 
-const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').length;
+const rows = [
+  {
+    env: 'eu', name: 'eu-prod', basis: 'inferred',
+    lead: 'is configured to use the changed path',
+    sub: 'inferred from the pinned code and configuration',
+    closed: 'Open file, revision and lines',
+    open: 'Showing file, revision and lines',
+  },
+  {
+    env: 'us', name: 'us-prod', basis: 'unresolved',
+    lead: 'revision not established',
+    sub: 'no rollout record links it to this revision',
+    closed: 'Open the missing evidence',
+    open: 'Showing the missing evidence',
+  },
+];
 ---
 
-<div class="contents" data-example>
-  <!-- ============ the answer card ============ -->
-  <div id="example" class="relative w-full text-left scroll-mt-28">
-    <div class="absolute -inset-10 pointer-events-none" style="background: radial-gradient(closest-side, rgba(59,130,246,0.18), transparent)" aria-hidden="true"></div>
+<div id="example" class="report scroll-mt-6" data-report>
+  <!-- label: always visible, says plainly that this is not real output -->
+  <p class="report-strip border-b px-4 sm:px-5 py-2 text-[14px] text-text-muted leading-snug rounded-t-[11px]">
+    <span class="text-text font-medium">Illustrative example</span> · synthetic code and configuration · not output from a real system
+  </p>
 
-    <div class="relative panel rounded-2xl overflow-hidden">
-      <!-- label: always visible, says plainly that this is not real output -->
-      <p class="px-5 py-2.5 border-b border-border-subtle bg-black/20 text-[13px] text-text-muted leading-snug">
-        <span class="text-primary-light font-medium">Illustrative example</span> · synthetic code and configuration · not output from a real system
-      </p>
-
-      <!-- question -->
-      <div class="px-5 pt-4">
-        <p class="meta-label mb-1">Question</p>
-        <p class="text-[16px] sm:text-[17px] text-text leading-snug">
-          Which environments could change <code class="font-mono text-[0.95em] text-primary-light whitespace-nowrap">{CODE_REV}</code> in <code class="font-mono text-[0.95em] text-primary-light whitespace-nowrap">invoice-api</code> affect?
-        </p>
-      </div>
-
-      <!-- finding 1: the answer, compact (the old card's answer box) -->
-      <article class="answer answer-supported mx-5 mt-3 rounded-xl px-4 py-3" aria-labelledby="f1-title">
-        <div class="flex items-center justify-between gap-3 mb-1">
-          <p class="state state-supported">Supported</p>
-          <span class="chip chip-inferred">inferred</span>
-        </div>
-        <h3 id="f1-title" class="text-[18px] sm:text-[19px] font-semibold text-text leading-snug">
-          <code class="font-mono text-[0.95em]">eu-prod</code> is configured to use the changed path
-        </h3>
-        <p class="text-[14px] text-text-muted mt-0.5">configured revision <code class="font-mono text-text">{CODE_REV}</code></p>
-      </article>
-
-      <!-- how we know (eu-prod): tight rows, as on the old card -->
-      <div class="px-5 pt-3">
-        <p class="meta-label">How we know</p>
-        <ul class="ev-list">
-          {f1Evidence.map((e) => (
-            <li class="ev-row">
-              <span class={`tag tag-${e.basis}`}>{e.basis}</span>
-              <span class="font-mono text-[13.5px] text-text sm:whitespace-nowrap">{e.where}</span>
-              <span class="text-[14px] text-text-muted">{e.what}</span>
-            </li>
-          ))}
-        </ul>
-        <button type="button" class="open-lines open-lines-sm mt-2" data-open="f1" aria-controls="snippets" aria-pressed="false">
-          <span class="open-lines-idle">Open the {f1Count} lines for eu-prod</span>
-          <span class="open-lines-active">Showing the {f1Count} lines for eu-prod</span>
-        </button>
-      </div>
-
-      <!-- finding 2: the explicit gap, as a small dashed box -->
-      <article class="answer answer-unresolved mx-5 mt-3 rounded-xl px-4 py-3" aria-labelledby="f2-title">
-        <div class="flex items-center justify-between gap-3 mb-1">
-          <p class="state state-unresolved">Not established</p>
-          <span class="chip chip-unresolved">unresolved</span>
-        </div>
-        <h3 id="f2-title" class="text-[15.5px] font-medium text-text leading-snug">
-          <code class="font-mono text-[0.95em]">us-prod</code>: revision not established; no rollout record links it to <code class="font-mono text-[0.95em]">{CODE_REV}</code>
-        </h3>
-        <button type="button" class="open-lines open-lines-sm mt-2" data-open="f2" aria-controls="snippets" aria-pressed="false">
-          <span class="open-lines-idle">Show where the evidence stops</span>
-          <span class="open-lines-active">Showing where the evidence stops</span>
-        </button>
-      </article>
-
-      <!-- pinned sources -->
-      <dl class="mt-4 px-5 py-2.5 border-t border-border-subtle bg-black/20 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-[12.5px]">
-        <dt class="text-text-muted">change</dt>
-        <dd class="text-text break-words">{CODE_REV} · edits app/export.py:14</dd>
-        <dt class="text-text-muted">sources</dt>
-        <dd class="text-text break-words">invoice-api @ {CODE_REV}, invoice-deploy @ {DEPLOY_REV}</dd>
-      </dl>
-    </div>
+  <div class="px-4 sm:px-5 pt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+    <p class="text-[16px] text-text">
+      <span class="font-semibold">Change report</span>
+      <span class="text-text-muted"> · </span><code class="font-mono text-[15px] whitespace-nowrap">invoice-api @ {CODE_REV}</code>
+    </p>
+    <p class="report-status text-[15px] text-text-muted" role="status" aria-live="polite">Select an environment to open its evidence.</p>
   </div>
 
-  <!-- ============ the snippet view ============ -->
-  <div id="snippets" class="snippets panel paper rounded-2xl p-4 sm:p-6 lg:col-span-2 scroll-mt-28" role="region" aria-label="Cited lines" data-active="">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
-      <p class="meta-label">Snippet view</p>
-      <p class="snippet-status text-[14px] text-text-muted" aria-live="polite">Choose a finding to highlight its lines.</p>
-    </div>
+  <div class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-x-6 gap-y-4 px-4 sm:px-5 pt-3 pb-4 sm:pb-5">
+    <!-- the two outcomes -->
+    <ul class="flex flex-col gap-2.5 lg:sticky lg:top-6 lg:self-start" aria-label="Environments">
+      {rows.map((r) => (
+        <li>
+          <button type="button" class="env-row" data-env={r.env} aria-pressed="false" aria-controls="report-detail">
+            <svg class="layers mt-1" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 3 29 10 16 17 3 10Z" />
+              <circle cx="22.5" cy="11.5" r="2" fill="#266af3" stroke="none" />
+              {r.env === 'eu'
+                ? <path d="M3 16.5 16 23.5 29 16.5" />
+                : <><path d="M3 16.5 16 23.5" /><path class="gap-layer" d="M16 23.5 29 16.5" stroke-dasharray="1.5 3" /></>}
+              <path class={r.env === 'us' ? 'gap-layer' : ''} d="M3 23 16 30 29 23" stroke-dasharray={r.env === 'us' ? '1.5 3' : '3 3'} />
+            </svg>
+            <span class="block min-w-0">
+              <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <code class="font-mono text-[18px] font-semibold text-text">{r.name}</code>
+                <span class={`chip chip-${r.basis}`}>{r.basis}</span>
+              </span>
+              <span class="block text-[17px] text-text leading-snug mt-1.5">{r.lead}</span>
+              <span class="block text-[16px] text-text-muted leading-snug mt-0.5">{r.sub}</span>
+              <span class="env-action inline-flex items-center gap-1.5 mt-2 text-[16px]">
+                <span class="when-closed">{r.closed}</span>
+                <span class="when-open">{r.open}</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+              </span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
 
-    <!-- the reasoning behind each finding, beside the files it cites -->
-    <div class="grid md:grid-cols-2 gap-4 mb-4">
-      <div class="snippet-note" data-note="f1">
-        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1.5">
-          <code class="font-mono font-semibold text-text">eu-prod</code>
-          <span class="tag tag-inferred">inferred</span>
-        </p>
-        <p class="text-[16px] text-text-muted leading-relaxed">
-          eu-prod is configured to deploy revision <code class="font-mono text-[0.95em] text-text">{CODE_REV}</code> with
-          <code class="font-mono text-[0.95em] text-text">BATCH_EXPORT</code> on, and at that revision the setting selects the branch this change edits.
-        </p>
-        <p class="text-[15px] text-text-muted leading-relaxed mt-2">
-          Inferred from configured and declared evidence. Configured is not observed: nothing here shows what eu-prod is running right now.
-        </p>
-      </div>
-      <div class="snippet-note" data-note="f2">
-        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1.5">
-          <code class="font-mono font-semibold text-text">us-prod</code>
-          <span class="tag tag-unresolved">unresolved</span>
-        </p>
-        <p class="text-[16px] text-text-muted leading-relaxed">
-          us-prod also turns <code class="font-mono text-[0.95em] text-text">BATCH_EXPORT</code> on, but its values file leaves the image tag
-          to deploy time, and no rollout record links us-prod to <code class="font-mono text-[0.95em] text-text">{CODE_REV}</code>.
-          So whether this change reaches us-prod is left unresolved, not guessed.
-        </p>
-      </div>
-    </div>
-
-    <div class="grid md:grid-cols-2 gap-4">
-      {files.map((file) => (
-        <figure class="snippet-file">
-          <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2 border-b border-border-subtle text-[13.5px]">
-            <span class="font-mono text-text font-medium break-all">{file.path}</span>
-            <span class="text-text-muted">{file.repo} @ {file.rev}{file.excerpt ? ' · excerpt' : ''}</span>
+    <!-- the evidence panel: the changed line by default, one environment when selected -->
+    <div id="report-detail" class="scroll-mt-6" role="region" aria-label="Evidence">
+      <div class="detail-view" data-view="">
+        <p class="meta-label mb-2">The change</p>
+        <figure class="src-file">
+          <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2 text-[14px]">
+            <span class="font-mono text-text font-medium">{changeExcerpt.path}</span>
+            <span class="text-text-muted">{changeExcerpt.repo} @ {changeExcerpt.rev} · {changeExcerpt.where}</span>
           </figcaption>
           <ol class="py-2 font-mono text-[14px] leading-[1.65]">
-            {file.lines.map((l) => (
-              <li class="code-line" data-cite={l.cite} data-basis={l.basis}>
+            {changeExcerpt.lines.map((l) => (
+              <li class={`code-line${l.cite ? ' is-cited' : ''}`}>
                 <span class="ln" aria-hidden="true">{l.n}</span>
                 <span class="sr-only">line {l.n}: </span>
                 <code class="code-text">{l.text}</code>
-                {l.cite && (
-                  <span class="line-tag">
-                    <span class={`tag tag-${l.basis}`}>{l.basis}</span>
-                    <span class="text-[13px] text-text-muted font-sans">{l.tag}</span>
-                  </span>
-                )}
+                {l.note && <span class="line-note">{l.note}</span>}
               </li>
             ))}
           </ol>
         </figure>
-      ))}
+      </div>
 
-      <!-- the missing link, shown as an explicit gap rather than left out -->
-      <figure class="snippet-file snippet-gap md:col-span-2">
-        <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 px-3.5 py-2 border-b border-dashed border-[#e3c29e] text-[13.5px]">
-          <span class="text-text font-medium">rollout records · us-prod</span>
-          <span class="text-text-muted">searched for {CODE_REV}</span>
-        </figcaption>
-        <ol class="py-2 font-mono text-[14px] leading-[1.65]">
-          <li class="code-line" data-cite="f2" data-basis="unresolved">
-            <span class="ln" aria-hidden="true">–</span>
-            <code class="code-text">no record links us-prod to {CODE_REV}</code>
-            <span class="line-tag">
-              <span class="tag tag-unresolved">unresolved</span>
-              <span class="text-[13px] text-text-muted font-sans">evidence stops here</span>
-            </span>
-          </li>
-        </ol>
-      </figure>
+      <div class="detail-view" data-view="eu" hidden>
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2">
+          <span class="text-[18px] font-semibold text-text leading-snug"><code class="font-mono">eu-prod</code> is configured to use the changed path</span>
+          <span class="chip chip-inferred">inferred</span>
+        </p>
+        <p class="text-[16px] text-text leading-relaxed">
+          eu-prod is configured to deploy revision <code class="font-mono text-[0.95em]">{CODE_REV}</code> with
+          <code class="font-mono text-[0.95em]">BATCH_EXPORT</code> on, and at that revision the setting selects the branch this change edits.
+        </p>
+        <p class="text-[16px] text-text-muted leading-relaxed mt-2 mb-4">
+          Inferred from configured and declared evidence. Configured is not observed: nothing here shows what eu-prod is running right now.
+        </p>
+        <div class="flex flex-col gap-3">
+          {euSources.map((s) => (
+            <figure class="src-file">
+              <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2 text-[14px]">
+                <span class="font-mono text-text font-medium break-all">{s.path}</span>
+                <span class="text-text-muted">{s.repo} @ {s.rev} · {s.where}{s.excerpt ? ' · excerpt' : ''}</span>
+              </figcaption>
+              <ol class="py-2 font-mono text-[14px] leading-[1.65]">
+                {s.lines.map((l) => (
+                  <li class={`code-line${l.cite ? ' is-cited' : ''}`}>
+                    <span class="ln" aria-hidden="true">{l.n}</span>
+                    <span class="sr-only">line {l.n}: </span>
+                    <code class="code-text">{l.text}</code>
+                    {l.note && <span class="line-note"><span class="basis">{l.basis}</span>{l.note}</span>}
+                  </li>
+                ))}
+              </ol>
+            </figure>
+          ))}
+        </div>
+      </div>
+
+      <div class="detail-view" data-view="us" hidden>
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-2">
+          <span class="text-[18px] font-semibold text-text leading-snug"><code class="font-mono">us-prod</code>: revision not established</span>
+          <span class="chip chip-unresolved">unresolved</span>
+        </p>
+        <p class="text-[16px] text-text leading-relaxed mb-4">
+          us-prod also turns <code class="font-mono text-[0.95em]">BATCH_EXPORT</code> on, but its values file leaves the image tag
+          to deploy time, and no rollout record links us-prod to <code class="font-mono text-[0.95em]">{CODE_REV}</code>.
+          So whether this change reaches us-prod is left unresolved, not guessed.
+        </p>
+        <div class="flex flex-col gap-3">
+          <!-- the missing link, shown as an explicit gap rather than left out -->
+          <figure class="src-file src-gap">
+            <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2 text-[14px]">
+              <span class="text-text font-medium">rollout records · us-prod</span>
+              <span class="text-text-muted">searched for {CODE_REV}</span>
+            </figcaption>
+            <ol class="py-2 font-mono text-[14px] leading-[1.65]">
+              <li class="code-line is-gap">
+                <span class="ln" aria-hidden="true">–</span>
+                <code class="code-text">no record links us-prod to {CODE_REV}</code>
+                <span class="line-note"><span class="basis basis-unresolved">unresolved</span>evidence stops here</span>
+              </li>
+            </ol>
+          </figure>
+          {usSources.map((s) => (
+            <figure class="src-file">
+              <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3.5 py-2 text-[14px]">
+                <span class="font-mono text-text font-medium break-all">{s.path}</span>
+                <span class="text-text-muted">{s.repo} @ {s.rev} · {s.where}</span>
+              </figcaption>
+              <ol class="py-2 font-mono text-[14px] leading-[1.65]">
+                {s.lines.map((l) => (
+                  <li class={`code-line${l.cite ? ' is-cited' : ''}${l.gap ? ' is-gap' : ''}`}>
+                    <span class="ln" aria-hidden="true">{l.n}</span>
+                    <span class="sr-only">line {l.n}: </span>
+                    <code class="code-text">{l.text}</code>
+                    {l.note && <span class="line-note"><span class={`basis${l.gap ? ' basis-unresolved' : ''}`}>{l.basis}</span>{l.note}</span>}
+                  </li>
+                ))}
+              </ol>
+            </figure>
+          ))}
+
+        </div>
+      </div>
     </div>
   </div>
+
+  <!-- pinned sources -->
+  <dl class="report-strip border-t px-4 sm:px-5 py-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-[14px] rounded-b-[11px]">
+    <dt class="text-text-muted">change</dt>
+    <dd class="text-text break-words">{CODE_REV} · edits app/export.py:14</dd>
+    <dt class="text-text-muted">sources</dt>
+    <dd class="text-text break-words">invoice-api @ {CODE_REV}, invoice-deploy @ {DEPLOY_REV}</dd>
+  </dl>
 </div>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-example]').forEach((root) => {
-    const view = root.querySelector<HTMLElement>('#snippets');
-    const status = root.querySelector<HTMLElement>('.snippet-status');
-    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-open]');
-    if (!view) return;
+  document.querySelectorAll<HTMLElement>('[data-report]').forEach((root) => {
+    const detail = root.querySelector<HTMLElement>('#report-detail');
+    const status = root.querySelector<HTMLElement>('.report-status');
+    const rows = root.querySelectorAll<HTMLButtonElement>('.env-row');
+    const views = root.querySelectorAll<HTMLElement>('.detail-view');
+    if (!detail) return;
 
     const messages: Record<string, string> = {
-      f1: 'Highlighted: lines supporting "eu-prod is configured to use the changed path".',
-      f2: 'Highlighted: where the evidence for us-prod stops.',
+      '': 'Select an environment to open its evidence.',
+      eu: 'Showing eu-prod: the files, revisions and lines behind it.',
+      us: 'Showing us-prod: where the evidence stops.',
     };
 
-    const open = (id: string) => {
-      view.dataset.active = id;
-      view.querySelectorAll<HTMLElement>('.code-line').forEach((line) => {
-        line.classList.toggle('is-cited', line.dataset.cite === id);
-      });
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.open === id)));
-      if (status) status.textContent = messages[id] ?? '';
+    const show = (env: string) => {
+      rows.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.env === env)));
+      views.forEach((v) => { v.hidden = v.dataset.view !== env; });
+      if (status) status.textContent = messages[env] ?? '';
 
-      // Bring the first cited line into view if it isn't already (the snippet
-      // view sits below the answer card).
-      const first = view.querySelector<HTMLElement>('.code-line.is-cited');
-      if (first) {
-        const r = first.getBoundingClientRect();
-        const visible = r.top >= 80 && r.bottom <= window.innerHeight;
-        if (!visible) {
+      // On narrow screens the panel sits below the rows: bring its top into
+      // view if it is off-screen (instant when reduced motion is requested).
+      if (env) {
+        const r = detail.getBoundingClientRect();
+        if (r.top > window.innerHeight - 80 || r.top < 0) {
           const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-          first.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+          detail.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
         }
       }
     };
 
-    buttons.forEach((b) => b.addEventListener('click', () => open(b.dataset.open ?? '')));
+    rows.forEach((b) => b.addEventListener('click', () => {
+      const env = b.dataset.env ?? '';
+      show(b.getAttribute('aria-pressed') === 'true' ? '' : env);
+    }));
   });
 </script>

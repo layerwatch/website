@@ -18,12 +18,12 @@ const { title, description, heading, effective } = Astro.props;
 <Layout title={title} description={description}>
   <Nav home={false} />
 
-  <main id="main" class="relative px-6 pt-40 pb-28 max-w-3xl mx-auto">
-    <span class="eyebrow mb-4">Legal</span>
-    <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight mt-4 mb-3">{heading}</h1>
-    <p class="text-text-dim text-sm mb-14 font-mono">Effective {effective}</p>
+  <main id="main" class="px-4 sm:px-8 pt-12 sm:pt-16 pb-24 max-w-3xl mx-auto">
+    <p class="meta-label mb-4">Legal</p>
+    <h1 class="display text-[2.4rem] sm:text-[3rem] mb-3">{heading}</h1>
+    <p class="text-text-muted text-[14px] mb-12 font-mono">Effective {effective}</p>
 
-    <div class="legal-content space-y-10 text-text-muted leading-relaxed">
+    <div class="legal-content space-y-10 text-[16px] text-text-muted leading-relaxed">
       <slot />
     </div>
   </main>
@@ -33,7 +33,7 @@ const { title, description, heading, effective } = Astro.props;
 
 <style>
   .legal-content :global(h2) {
-    color: white;
+    color: var(--color-text);
     font-size: 1.25rem;
     font-weight: 700;
     margin-bottom: 0.75rem;
@@ -49,9 +49,10 @@ const { title, description, heading, effective } = Astro.props;
     gap: 0.5rem;
   }
   .legal-content :global(a) {
-    color: var(--color-primary-light);
+    color: var(--color-primary-ink);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-underline-offset: 3px;
   }
-  .legal-content :global(a:hover) { color: white; }
+  .legal-content :global(a:hover) { text-decoration-thickness: 2px; }
+  .legal-content :global(strong) { color: var(--color-text); }
 </style>

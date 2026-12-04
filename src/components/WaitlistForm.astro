@@ -18,7 +18,7 @@ const { id, cta = 'Request early access' } = Astro.props;
   >
     <input type="hidden" name="_subject" value="Layerwatch early access" />
     <input type="hidden" name="source" value={id} />
-    <label for={`${id}-email`} class="text-[14px] font-medium text-text">Work email</label>
+    <label for={`${id}-email`} class="text-[15px] font-medium text-text">Work email</label>
     <div class="flex flex-col gap-3">
       <input
         id={`${id}-email`}
@@ -36,7 +36,7 @@ const { id, cta = 'Request early access' } = Astro.props;
       </button>
     </div>
   </form>
-  <p id={`${id}-status`} class="form-status text-sm mt-3 min-h-[1.25rem]" role="status" aria-live="polite" tabindex="-1"></p>
+  <p id={`${id}-status`} class="form-status text-[15px] mt-3 min-h-[1.25rem]" role="status" aria-live="polite" tabindex="-1"></p>
 </div>
 
 <script>
@@ -49,7 +49,7 @@ const { id, cta = 'Request early access' } = Astro.props;
     const setStatus = (text: string, tone: string) => {
       if (!status) return;
       status.textContent = text;
-      status.className = `form-status text-sm mt-3 min-h-[1.25rem] ${tone}`;
+      status.className = `form-status text-[15px] mt-3 min-h-[1.25rem] ${tone}`;
     };
 
     email?.addEventListener('input', () => email.removeAttribute('aria-invalid'));
@@ -75,7 +75,7 @@ const { id, cta = 'Request early access' } = Astro.props;
         });
         if (!response.ok) throw new Error(String(response.status));
         form.hidden = true;
-        setStatus("Thanks, your early-access request is in. We'll be in touch personally.", 'text-observed font-medium');
+        setStatus("Thanks, your early-access request is in. We'll be in touch personally.", 'text-success font-medium');
         status?.focus(); // the form is gone, so keep keyboard focus on the result
       } catch {
         if (button) button.disabled = false;
