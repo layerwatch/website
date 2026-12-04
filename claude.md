@@ -25,8 +25,8 @@ story is deliberately narrow and matches what the product supports today:
 The earlier direction (MCP security proxy, browser extension, CISO buyer) was
 dropped. Don't reintroduce it.
 
-Product spec (source of truth for messaging and claims):
-`~/Downloads/System_Context_Research_and_Implementation_Package/System_Context_Company_and_Build_Plan.md`
+Product spec (source of truth for messaging and claims): the product
+specification maintained in the private planning repository (not in this repo).
 
 ## Copy rules
 - No fabricated customers, metrics, testimonials or logos.
@@ -73,6 +73,13 @@ Product spec (source of truth for messaging and claims):
   targets ≥44px on mobile.
 
 ### Hard-won behaviour (don't regress)
+- **The hero example** (`ChangeExample.astro`) is synthetic: change `a1f3c9e`
+  in `invoice-api`, deploy repo `invoice-deploy` at `7c2e0b4`. Its supported
+  finding is worded "eu-prod is configured to use the changed path" (label:
+  inferred), never "eu-prod is affected", which would imply the change reached
+  production. The gap: no rollout record links us-prod to `a1f3c9e`
+  (unresolved). An "Answer in brief" strip shows both, with environment and
+  revision, inside the first 844px at 390px wide; keep it there.
 - **The example answers without animation.** The findings are server-rendered
   and visible on first paint; nothing fades in. The "open lines" buttons
   highlight cited lines (with label text on each line, not colour alone), set
