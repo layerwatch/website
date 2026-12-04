@@ -315,6 +315,47 @@ svg text { font-family: var(--font-mono); }
   .edge-unresolved { background-image: repeating-linear-gradient(180deg, var(--edge) 0 2px, transparent 2px 6px); }
 }
 
+/* Profile comparison (standard / customer override) */
+.wf[data-profile="standard"] .only-alder,
+.wf[data-profile="alder"] .only-standard { display: none; }
+
+.wf-radio {
+  color: var(--color-text-muted);
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.wf-radio:hover { color: var(--color-text); }
+.wf-radio[aria-checked="true"] {
+  color: #fff;
+  background: #2563eb;
+  box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.8);
+}
+
+.wf-card { transition: border-color 0.25s ease, background-color 0.25s ease, opacity 0.25s ease, box-shadow 0.25s ease; }
+
+/* standard: the override file is not a layer; customer override: the default is overridden */
+/* inactive cards stay AA-readable: no opacity, just a quieter surface */
+.wf[data-profile="standard"] .wf-override,
+.wf[data-profile="alder"] .wf-default { background: var(--color-background); box-shadow: none; }
+.wf[data-profile="alder"] .wf-default .wf-val { text-decoration: line-through; text-decoration-color: var(--color-text-dim); }
+.wf[data-profile="alder"] .wf-override {
+  border-style: solid;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.wf[data-profile="alder"] .wf-override .wf-val { color: #1d4ed8; font-weight: 600; }
+
+/* the changed line, and the branch the selected profile reaches */
+.wf-changed { background: rgba(180, 83, 9, 0.07); }
+.wf-branch { transition: box-shadow 0.25s ease, background-color 0.25s ease; }
+.wf[data-profile="standard"] .wf-branch-standard,
+.wf[data-profile="alder"] .wf-branch-alder {
+  background: rgba(124, 58, 237, 0.10);
+  box-shadow: inset 3px 0 0 #7c3aed;
+}
+
+/* reopened lines in an evidence drawer */
+.ev-mark { background: rgba(37, 99, 235, 0.09); box-shadow: inset 3px 0 0 #2563eb; }
+
 .drawer-enter { animation: drawer-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 @keyframes drawer-in {
@@ -324,6 +365,7 @@ svg text { font-family: var(--font-mono); }
 
 @media (prefers-reduced-motion: reduce) {
   .drawer-enter { animation: none; }
+  .wf-card, .wf-branch, .wf-radio { transition: none; }
 }
 
 /* ---------- Terminal ---------- */
