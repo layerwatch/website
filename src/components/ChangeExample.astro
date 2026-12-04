@@ -84,74 +84,60 @@ const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').len
       </p>
 
       <!-- question -->
-      <div class="px-5 pt-4 sm:pt-5">
-        <p class="meta-label mb-1.5">Question</p>
-        <p class="text-[17px] text-text leading-snug">
+      <div class="px-5 pt-4">
+        <p class="meta-label mb-1">Question</p>
+        <p class="text-[16px] sm:text-[17px] text-text leading-snug">
           Which environments could change <code class="font-mono text-[0.95em] text-primary-light whitespace-nowrap">{CODE_REV}</code> in <code class="font-mono text-[0.95em] text-primary-light whitespace-nowrap">invoice-api</code> affect?
         </p>
       </div>
 
-      <!-- finding 1: supported -->
-      <article class="answer answer-supported mx-5 mt-4 rounded-xl px-4 py-3.5" aria-labelledby="f1-title">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+      <!-- finding 1: the answer, compact (the old card's answer box) -->
+      <article class="answer answer-supported mx-5 mt-3 rounded-xl px-4 py-3" aria-labelledby="f1-title">
+        <div class="flex items-center justify-between gap-3 mb-1">
           <p class="state state-supported">Supported</p>
           <span class="chip chip-inferred">inferred</span>
         </div>
-        <h3 id="f1-title" class="text-[19px] sm:text-[20px] font-semibold text-text leading-snug">
+        <h3 id="f1-title" class="text-[18px] sm:text-[19px] font-semibold text-text leading-snug">
           <code class="font-mono text-[0.95em]">eu-prod</code> is configured to use the changed path
         </h3>
-        <p class="text-[15px] text-text-muted mt-1">configured revision <code class="font-mono text-text">{CODE_REV}</code></p>
-        <p class="text-[16px] text-text-muted leading-relaxed mt-3">
-          eu-prod is configured to deploy revision <code class="font-mono text-[0.95em] text-text">{CODE_REV}</code> with
-          <code class="font-mono text-[0.95em] text-text">BATCH_EXPORT</code> on, and at that revision the setting selects the branch this change edits.
-        </p>
-        <p class="text-[15px] text-text-muted leading-relaxed mt-2">
-          Inferred from configured and declared evidence. Configured is not observed: nothing here shows what eu-prod is running right now.
-        </p>
+        <p class="text-[14px] text-text-muted mt-0.5">configured revision <code class="font-mono text-text">{CODE_REV}</code></p>
       </article>
 
-      <!-- how we know (eu-prod) -->
-      <div class="px-5 pt-4">
-        <p class="meta-label mb-1">How we know</p>
-        <ul>
+      <!-- how we know (eu-prod): tight rows, as on the old card -->
+      <div class="px-5 pt-3">
+        <p class="meta-label">How we know</p>
+        <ul class="ev-list">
           {f1Evidence.map((e) => (
             <li class="ev-row">
               <span class={`tag tag-${e.basis}`}>{e.basis}</span>
-              <span class="min-w-0">
-                <span class="block font-mono text-[14px] text-text break-words">{e.where}</span>
-                <span class="block text-[15px] text-text-muted">{e.what}</span>
-              </span>
+              <span class="font-mono text-[13.5px] text-text sm:whitespace-nowrap">{e.where}</span>
+              <span class="text-[14px] text-text-muted">{e.what}</span>
             </li>
           ))}
         </ul>
-        <button type="button" class="open-lines mt-3" data-open="f1" aria-controls="snippets" aria-pressed="false">
+        <button type="button" class="open-lines open-lines-sm mt-2" data-open="f1" aria-controls="snippets" aria-pressed="false">
           <span class="open-lines-idle">Open the {f1Count} lines for eu-prod</span>
           <span class="open-lines-active">Showing the {f1Count} lines for eu-prod</span>
         </button>
       </div>
 
-      <!-- finding 2: explicit gap -->
-      <article class="answer answer-unresolved mx-5 mt-6 rounded-xl px-4 py-3.5" aria-labelledby="f2-title">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+      <!-- finding 2: the explicit gap, as a small dashed box -->
+      <article class="answer answer-unresolved mx-5 mt-3 rounded-xl px-4 py-3" aria-labelledby="f2-title">
+        <div class="flex items-center justify-between gap-3 mb-1">
           <p class="state state-unresolved">Not established</p>
           <span class="chip chip-unresolved">unresolved</span>
         </div>
-        <h3 id="f2-title" class="text-[19px] sm:text-[20px] font-semibold text-text leading-snug">
-          <code class="font-mono text-[0.95em]">us-prod</code>: revision not established
+        <h3 id="f2-title" class="text-[15.5px] font-medium text-text leading-snug">
+          <code class="font-mono text-[0.95em]">us-prod</code>: revision not established; no rollout record links it to <code class="font-mono text-[0.95em]">{CODE_REV}</code>
         </h3>
-        <p class="text-[16px] text-text-muted leading-relaxed mt-2">
-          us-prod also turns <code class="font-mono text-[0.95em] text-text">BATCH_EXPORT</code> on, but its values file leaves the image tag
-          to deploy time, and no rollout record links us-prod to <code class="font-mono text-[0.95em] text-text">{CODE_REV}</code>.
-          So whether this change reaches us-prod is left unresolved, not guessed.
-        </p>
-        <button type="button" class="open-lines mt-3" data-open="f2" aria-controls="snippets" aria-pressed="false">
+        <button type="button" class="open-lines open-lines-sm mt-2" data-open="f2" aria-controls="snippets" aria-pressed="false">
           <span class="open-lines-idle">Show where the evidence stops</span>
           <span class="open-lines-active">Showing where the evidence stops</span>
         </button>
       </article>
 
       <!-- pinned sources -->
-      <dl class="mt-5 px-5 py-3 border-t border-border-subtle bg-black/20 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[13px]">
+      <dl class="mt-4 px-5 py-2.5 border-t border-border-subtle bg-black/20 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-mono text-[12.5px]">
         <dt class="text-text-muted">change</dt>
         <dd class="text-text break-words">{CODE_REV} · edits app/export.py:14</dd>
         <dt class="text-text-muted">sources</dt>
@@ -165,6 +151,34 @@ const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').len
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
       <p class="meta-label">Snippet view</p>
       <p class="snippet-status text-[14px] text-text-muted" aria-live="polite">Choose a finding to highlight its lines.</p>
+    </div>
+
+    <!-- the reasoning behind each finding, beside the files it cites -->
+    <div class="grid md:grid-cols-2 gap-4 mb-4">
+      <div class="snippet-note" data-note="f1">
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1.5">
+          <code class="font-mono font-semibold text-text">eu-prod</code>
+          <span class="tag tag-inferred">inferred</span>
+        </p>
+        <p class="text-[16px] text-text-muted leading-relaxed">
+          eu-prod is configured to deploy revision <code class="font-mono text-[0.95em] text-text">{CODE_REV}</code> with
+          <code class="font-mono text-[0.95em] text-text">BATCH_EXPORT</code> on, and at that revision the setting selects the branch this change edits.
+        </p>
+        <p class="text-[15px] text-text-muted leading-relaxed mt-2">
+          Inferred from configured and declared evidence. Configured is not observed: nothing here shows what eu-prod is running right now.
+        </p>
+      </div>
+      <div class="snippet-note" data-note="f2">
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1.5">
+          <code class="font-mono font-semibold text-text">us-prod</code>
+          <span class="tag tag-unresolved">unresolved</span>
+        </p>
+        <p class="text-[16px] text-text-muted leading-relaxed">
+          us-prod also turns <code class="font-mono text-[0.95em] text-text">BATCH_EXPORT</code> on, but its values file leaves the image tag
+          to deploy time, and no rollout record links us-prod to <code class="font-mono text-[0.95em] text-text">{CODE_REV}</code>.
+          So whether this change reaches us-prod is left unresolved, not guessed.
+        </p>
+      </div>
     </div>
 
     <div class="grid md:grid-cols-2 gap-4">

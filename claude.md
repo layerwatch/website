@@ -83,6 +83,9 @@ specification maintained in the private planning repository (not in this repo).
   production. The gap: no rollout record links us-prod to `a1f3c9e`
   (unresolved). The answer is shown once, in a single answer card beside the
   hero intro (below it on phones), with one paper snippet view under both.
+  The card stays compact (fits a 1440x900 first view): answer box, three
+  "how we know" rows, the us-prod gap; the longer explanations sit at the
+  top of the snippet view.
   At 390x844 the eu-prod finding, its environment and revision must be
   visible on first paint; keep them there.
 - **The example answers without animation.** The findings are server-rendered
