@@ -2,14 +2,20 @@
 
 ## What Layerwatch is (as of Dec 2026)
 Layerwatch traces a change across code repositories and deployment
-configuration (Helm/Kustomize values per environment) and answers questions
-like "which environments could this change affect?" with evidence. The public
-story is deliberately narrow and matches what the product supports today:
+configuration and answers questions like "which environments could this change
+affect?" with evidence. The private preview reads exactly two inputs: Git
+source at a pinned commit, and Helm charts with their values files rendered
+offline from that commit (values files in order, later file wins; no network,
+no cluster). Rendered configuration is "configured", never what is running.
+Do not name other collected sources (Kustomize, Kubernetes API, registries,
+Redis) until the product collects them. The public story is deliberately
+narrow and matches what the product supports today:
 
 - **Pinned sources**: each answer names the repositories and revisions it read.
 - **Reopenable citations**: each step cites the file and line behind it.
-- **Explicit unknowns**: a missing link (e.g. no rollout record tying an
-  environment to a revision) is shown as unresolved, never guessed.
+- **Explicit unknowns**: a missing link is shown as unresolved, never guessed,
+  next to the specific question that lacks evidence. There is no separate
+  "collection stage" for unknowns.
 - Every claim carries one of five labels: **declared, configured, observed,
   inferred, unresolved**. Configuration is not proof of what runs; a conclusion
   reasoned from config + code is inferred, not observed.
@@ -32,14 +38,16 @@ specification maintained in the private planning repository (not in this repo).
 - No fabricated customers, metrics, testimonials or logos.
 - No competitor-bashing; don't claim others "can't" do something.
 - No internal roadmap, milestones, customer-profile guesses or dates on the public site.
-- Example data is synthetic and newly authored for the site (never private notes,
-  evaluation fixtures, internal repo links or raw product output), visibly
-  labelled as illustrative, and internally consistent (same service, repos,
-  revisions, paths, line numbers and values everywhere it appears). Label each example claim correctly (e.g. a cause that isn't proven is
-  not "observed").
-- Each section makes one distinct point. The example recurs, but each section
-  shows a different view of it (answer, scattered clues, layers, path, record);
-  don't repeat the same explanation.
+- Example data uses owned synthetic inputs with fictional names (never
+  private notes, customer data, internal repo links or evaluator material).
+  Each example is visibly labelled (illustrative, or from owned practice
+  material), says which parts are hand-authored, and is consistent within
+  itself (same repos, revisions, paths, line numbers and values). Label each
+  example claim correctly (e.g. a cause that isn't proven is not "observed";
+  a conclusion reasoned by hand is "inferred", never Layerwatch output).
+- Each section has its own job and its own example, with a sentence of
+  context so it stands alone. Don't repeat one example's findings in other
+  sections (see "Examples" below).
 
 ## Site
 - Stack: Astro 6 (static) + Tailwind CSS v4 (`@theme` tokens in
@@ -58,8 +66,8 @@ specification maintained in the private planning repository (not in this repo).
   evidence (`#evidence`) → limits (`#limits`) → FAQ (`#faq`) → early access
   (`#early-access`). Nav and Footer anchors must point at these ids.
 - `src/components/`: Nav (desktop links + mobile menu), Footer, HeroAnswer,
-  LayerScroll, WorkflowMap, WaitlistForm (email-only early-access form;
-  Formspree, inline errors).
+  LayerScroll, WorkflowMap, EvidenceReopen, WaitlistForm (email-only
+  early-access form; Formspree, inline errors).
 - `src/layouts/Layout.astro` (head, canonical, social tags, fonts,
   scroll/hash handling), `LegalLayout.astro` (privacy, terms),
   `src/pages/404.astro`.
@@ -69,11 +77,11 @@ specification maintained in the private planning repository (not in this repo).
 ### Design conventions
 - The visual baseline is the original dark design (website commit 3cdc87b):
   dark navy base (`#0a1122`) with a page-wide hairline grid, per-section
-  accent via `data-tone`, the isometric layer stack, the clickable workflow
+  accent via `data-tone`, the two-plane isometric layer stack, the profile-switch workflow
   map and the floating hero answer card. Changes to it are copy edits
   unless the owner asks otherwise.
 - Light "paper" panels (`.panel.paper`) are used for product surfaces:
-  problem cards, workflow map, the answer record, early-access form card.
+  problem cards, workflow map, the citation reopen, early-access form card.
   Avoid full-width white sections.
 - Evidence-label colours are fixed tokens (declared/configured/observed/
   inferred/unresolved); inside `.paper` they switch to darker AA-contrast
@@ -83,28 +91,61 @@ specification maintained in the private planning repository (not in this repo).
 - Text must meet WCAG AA (4.5:1); no horizontal overflow at 390px; tap
   targets of at least 44px on mobile.
 
+### Examples: what each section shows, and where it came from
+Every example is labelled on the page. Record of what is hand-authored and
+what was checked with Layerwatch (offline, no model call):
+
+- **Hero** (HeroAnswer): change-impact example, invoice-api @ `a1f3c9e`,
+  invoice-deploy @ `7c2e0b4`, setting `BATCH_EXPORT`. The eu-prod "is
+  configured to use the changed path" (inferred) and us-prod "revision not
+  established" (unresolved) findings appear only here; never "is affected".
+  Hand-authored: the displayed revisions (not real commits) and both outcomes.
+  Checked: the same structure was rebuilt as owned synthetic repositories (at
+  different, real revisions) and read and rendered by Layerwatch; the shown
+  line text matches.
+- **Workflow map** (WorkflowMap): a customer-specific override. One synthetic
+  repository (fictional statement-service, fictional customer Alder) pinned
+  at `ce85f01`; two small profiles, standard and customer-alder. Shown lines:
+  `app/export.py` 10-13 (line 12 is the changed branch), `values.yaml:6`
+  `format: csv`, `values-customer-alder.yaml:3` `format: parquet`, rendered
+  `EXPORT_FORMAT` (lines 20-21) per profile, and the template line 20.
+  Checked by Layerwatch: the code and values lines at `ce85f01`, and the
+  rendered value for each profile with the values layers recorded in order.
+  Plain git, not Layerwatch: the template line (Layerwatch withholds raw Helm
+  templates and cites rendered lines instead) and that line 12 changed in
+  `ce85f01`. Hand-authored: the repository, which exporter each value selects,
+  the "inferred" profile statements, and the unresolved image-tag question.
+  No fleet counts.
+- **Evidence** (EvidenceReopen): from owned practice material, not invented
+  for the page. Question: "Which configuration value selects the zq service's
+  mode, and where is it set?" Stored citation `internal/zqmode/mode.go` lines
+  5-6, reopened in the drawer; withdrawn access shows a refusal. Product
+  behaviour (checked by an integration test): the stored citation, the reopen
+  with identical bytes, and the refusal. Not product output: the question (a
+  fixture), the answer text (scripted test provider, so not shown), the
+  revision (a fixture placeholder, labelled as such) and the captions. The
+  `zqmodeword...` suffix is a per-run random token and is labelled so.
+- **Problem cards** are generic (where clues usually sit), not an example.
+
 ### Hard-won behaviour (don't regress)
-- **The example** is synthetic and the same everywhere (hero card, problem
-  fragments, layer labels, workflow map, answer record): change `a1f3c9e` in
-  `invoice-api`, deploy repo `invoice-deploy` at `7c2e0b4`, setting
-  `BATCH_EXPORT`, values files per environment. Each evidence panel is
-  labelled "Illustrative example · synthetic code and configuration · not
-  output from a real system" (the problem cards carry a short form of it).
-  eu-prod "is configured to use the changed
-  path" (inferred), never "is affected"; us-prod "revision not established",
-  no rollout record links it to `a1f3c9e` (unresolved).
-- **Layer by layer** (`LayerScroll.astro`) is a CSS-sticky scrollytelling
-  section: the page scrolls natively and each text block activates its layer
-  as it crosses the reading line. Do NOT intercept wheel/touch or hijack scroll
-  (every attempt at "one layer per scroll" broke on real trackpads). Desktop:
-  heading pinned left, diagram pinned right. Phone/tablet: only "Layer by layer"
-  and progress bars pinned; headline scrolls. Runtime and data layers stay in
-  the stack but are drawn dashed and captioned "not in the private preview";
-  don't present them as read.
-- **Workflow map** (`WorkflowMap.astro`): each step is a button
-  (`aria-pressed`, `aria-controls="wf-drawer"`) that opens its evidence
-  drawer. The last step (rollout record) is outside the private preview and
-  stays unresolved.
+- **Layer by layer** (`LayerScroll.astro`): exactly two planes, Code (pinned
+  Git source) and Deploy (Helm rendered offline), plus the threads that join
+  them. No runtime or data plane, no "not read" nodes. CSS-sticky
+  scrollytelling with three short steps: the page scrolls natively and each
+  text block activates as it crosses the reading line. Do NOT intercept
+  wheel/touch or hijack scroll. Desktop: heading pinned left, diagram pinned
+  right. Phone/tablet: only "Layer by layer" and progress bars pinned.
+- **Workflow map** (`WorkflowMap.astro`): a Standard / Customer override
+  switch (`role="radiogroup"`, roving tabindex, arrow keys). Code and nodes
+  stay in place; on a pointer switch the old path undraws, the value is
+  emphasised, and the new path draws once to the selected branch and stops
+  (no pulsing, no implied traffic). Keyboard and reduced-motion switches jump
+  straight to the end state. Every card is a button (`aria-pressed`,
+  `aria-controls="wf-drawer"`) that opens its lines in the evidence drawer.
+  On phones the switch and the selected branch fit in one view. No rollout
+  stage.
+- **Evidence** (`EvidenceReopen.astro`): the same drawer pattern; buttons
+  reopen the cited lines or show the refusal after access is withdrawn.
 - Under prefers-reduced-motion nothing animates and every layer renders
   statically.
 - Signup is interest only: email, nothing else. Don't add fields asking for
