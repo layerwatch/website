@@ -55,7 +55,8 @@ specification maintained in the private planning repository (not in this repo).
   (`#evidence`) → early access (`#early-access`, the only signup form) → FAQ
   (`#faq`). Nav and Footer anchors must point at these ids.
 - `src/components/`: Nav (desktop links + mobile menu), Footer, ChangeExample
-  (the illustrative change example with its snippet view), WaitlistForm
+  (the illustrative change example: answer card plus snippet view, placed by
+  the hero grid), WaitlistForm
   (email-only early-access form; Formspree).
 - `src/layouts/Layout.astro` (head, canonical, social tags, fonts, scroll/hash
   handling), `LegalLayout.astro` (privacy, terms), `src/pages/404.astro`.
@@ -66,7 +67,9 @@ specification maintained in the private planning repository (not in this repo).
 - Dark navy base (`#0a1122`) with a page-wide hairline grid; per-section accent
   via `data-tone`. Light "paper" panels (`.paper`) are used for product
   surfaces: the example's snippet view and the early-access form card.
-  Avoid full-width white sections.
+  Avoid full-width white sections. Keep the page calm: one answer card,
+  typographic lists with hairline rules instead of walls of small cards, no
+  card nested in a card, body text at 16px or larger.
 - Evidence-label colours are fixed tokens (declared/configured/observed/
   inferred/unresolved); inside `.paper` they switch to darker AA-contrast shades.
 - Text must meet WCAG AA (4.5:1); no horizontal overflow at 390px; tap
@@ -78,8 +81,10 @@ specification maintained in the private planning repository (not in this repo).
   finding is worded "eu-prod is configured to use the changed path" (label:
   inferred), never "eu-prod is affected", which would imply the change reached
   production. The gap: no rollout record links us-prod to `a1f3c9e`
-  (unresolved). An "Answer in brief" strip shows both, with environment and
-  revision, inside the first 844px at 390px wide; keep it there.
+  (unresolved). The answer is shown once, in a single answer card beside the
+  hero intro (below it on phones), with one paper snippet view under both.
+  At 390x844 the eu-prod finding, its environment and revision must be
+  visible on first paint; keep them there.
 - **The example answers without animation.** The findings are server-rendered
   and visible on first paint; nothing fades in. The "open lines" buttons
   highlight cited lines (with label text on each line, not colour alone), set
