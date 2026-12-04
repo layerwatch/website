@@ -103,7 +103,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
         }
       });
 
-      // Arriving from another page with a hash (e.g. /#layers): go there once, then drop it.
+      // Arriving from another page with a hash (e.g. /#faq): go there once, then drop it.
       if (location.hash && location.hash !== '#main') {
         window.addEventListener('load', () => {
           document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();

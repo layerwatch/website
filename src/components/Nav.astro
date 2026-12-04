@@ -8,10 +8,8 @@ const { home = true } = Astro.props;
 const base = home ? '' : '/';
 
 const links = [
-  { href: `${base}#problem`, label: 'Problem' },
-  { href: `${base}#layers`, label: 'Layers' },
-  { href: `${base}#map`, label: 'Workflow map' },
-  { href: `${base}#agents`, label: 'For agents' },
+  { href: `${base}#example`, label: 'Example' },
+  { href: `${base}#evidence`, label: 'Evidence and limits' },
   { href: `${base}#faq`, label: 'FAQ' },
 ];
 
@@ -21,7 +19,7 @@ const githubPath = 'M12 .5C5.73.5.75 5.48.75 11.75c0 5.02 3.26 9.28 7.77 10.78.5
 <div class="fixed top-3 sm:top-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-6xl">
   <header class="floating-nav rounded-2xl border border-border-subtle bg-surface/70 backdrop-blur-md">
     <div class="flex items-center justify-between gap-4 pl-3 pr-2 sm:pl-4 h-14">
-      <a href="/" class="flex items-center shrink-0" aria-label="Layerwatch home">
+      <a href="/" class="flex items-center shrink-0 min-h-11" aria-label="Layerwatch home">
         <img src="/logo.svg" alt="Layerwatch" width="73" height="42" class="h-[42px] w-auto" />
       </a>
 
