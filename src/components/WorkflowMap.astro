@@ -1,0 +1,377 @@
+---
+// Workflow map: a customer-specific override, compared by the reader.
+//
+// ILLUSTRATIVE. One operator-owned synthetic repository (fictional
+// "statement-service", fictional customer "Alder") pinned at ce85f01, with two
+// small deployment profiles: "standard" (chart default values only) and
+// "customer-alder" (chart default, then a customer values file).
+//
+// What was checked with Layerwatch (offline, no model call):
+// - the code and values lines below, read and cleaned at ce85f01 by the Git
+//   collection (status present, unchanged text);
+// - the rendered EXPORT_FORMAT for each profile, from Layerwatch's offline Helm
+//   render, with the values layers recorded in order.
+// What is plain git, not Layerwatch: the template line (Layerwatch withholds raw
+// Helm templates because template syntax is not valid YAML) and the fact that
+// line 12 changed in ce85f01 (git diff against its parent 570ae8b).
+// What is hand-authored: the repository itself, which exporter each value
+// selects (a reading of lines 10-13), and the profile statements marked
+// "inferred". In the product such statements would be a model answer.
+
+type Basis = 'declared' | 'configured' | 'observed' | 'inferred' | 'unresolved';
+type Profile = 'standard' | 'alder';
+
+const REV = 'ce85f01';
+const PARENT = '570ae8b';
+
+interface Excerpt {
+  file: string;
+  lines: { n: number | null; text: string; mark?: boolean }[];
+}
+interface Panel {
+  id: string;
+  profile?: Profile;
+  title: string;
+  basis: Basis;
+  excerpt?: Excerpt;
+  provenance: string;
+  claims?: { basis: Basis; text: string; locator: string }[];
+}
+
+const codeLines = [
+  { n: 10, text: 'export_format = os.environ.get("EXPORT_FORMAT", "csv")' },
+  { n: 11, text: 'if export_format == "parquet":' },
+  { n: 12, text: '    return ParquetExporter(compression="zstd")', branch: 'alder' },
+  { n: 13, text: 'return CsvExporter()', branch: 'standard' },
+];
+
+const panels: Panel[] = [
+  {
+    id: 'summary', profile: 'standard', title: 'standard profile', basis: 'inferred',
+    provenance: 'Our reading of the lines on the map. Open any of them to see the file, revision and line it comes from.',
+    claims: [
+      { basis: 'inferred', text: 'The standard profile is configured to use the CSV branch, not the changed line', locator: `reasoned from values.yaml:6, rendered EXPORT_FORMAT "csv" and app/export.py:10-13 · ${REV}` },
+      { basis: 'unresolved', text: 'Which code revision image tag 1.4.0 was built from', locator: 'values.yaml:4 sets tag "1.4.0"; nothing in these inputs links that tag to ce85f01' },
+    ],
+  },
+  {
+    id: 'summary', profile: 'alder', title: 'customer-alder profile', basis: 'inferred',
+    provenance: 'Our reading of the lines on the map. Open any of them to see the file, revision and line it comes from.',
+    claims: [
+      { basis: 'inferred', text: 'The customer-alder profile is configured to use the changed branch', locator: `reasoned from values-customer-alder.yaml:3 (later file wins), rendered EXPORT_FORMAT "parquet" and app/export.py:11-12 · ${REV}` },
+      { basis: 'unresolved', text: 'Which code revision image tag 1.4.0 was built from', locator: 'values.yaml:4 sets tag "1.4.0"; nothing in these inputs links that tag to ce85f01' },
+    ],
+  },
+  {
+    id: 'default', title: 'chart default · values.yaml:6', basis: 'configured',
+    excerpt: { file: `chart/statement-service/values.yaml @ ${REV}`, lines: [{ n: 5, text: 'export:' }, { n: 6, text: '  format: csv', mark: true }] },
+    provenance: 'Read and cleaned by Layerwatch at the pinned commit. Layer 1 in both profiles.',
+  },
+  {
+    id: 'override', title: 'customer override · values-customer-alder.yaml:3', basis: 'configured',
+    excerpt: { file: `chart/statement-service/values-customer-alder.yaml @ ${REV}`, lines: [{ n: 1, text: '# Customer-specific profile for the fictional customer Alder.' }, { n: 2, text: 'export:' }, { n: 3, text: '  format: parquet', mark: true }] },
+    provenance: 'Read and cleaned by Layerwatch at the pinned commit. Layer 2 in the customer-alder profile only; values files apply in order and the later file wins.',
+  },
+  {
+    id: 'rendered', profile: 'standard', title: 'rendered for standard · EXPORT_FORMAT "csv"', basis: 'configured',
+    excerpt: { file: 'rendered/standard/apps/Deployment/statement-service.yaml', lines: [{ n: 1, text: '# Source: statement-service/templates/deployment.yaml' }, { n: null, text: '...' }, { n: 20, text: '            - name: EXPORT_FORMAT', mark: true }, { n: 21, text: '              value: "csv"', mark: true }] },
+    provenance: `Rendered offline by Layerwatch from ${REV} with values layers [values.yaml]. No network and no cluster: this is how the profile is configured, not what is running.`,
+  },
+  {
+    id: 'rendered', profile: 'alder', title: 'rendered for customer-alder · EXPORT_FORMAT "parquet"', basis: 'configured',
+    excerpt: { file: 'rendered/customer-alder/apps/Deployment/statement-service.yaml', lines: [{ n: 1, text: '# Source: statement-service/templates/deployment.yaml' }, { n: null, text: '...' }, { n: 20, text: '            - name: EXPORT_FORMAT', mark: true }, { n: 21, text: '              value: "parquet"', mark: true }] },
+    provenance: `Rendered offline by Layerwatch from ${REV} with values layers [values.yaml, values-customer-alder.yaml]. No network and no cluster: this is how the profile is configured, not what is running.`,
+  },
+  {
+    id: 'template', title: 'template · templates/deployment.yaml:20 · plain git', basis: 'declared',
+    excerpt: { file: `chart/statement-service/templates/deployment.yaml @ ${REV}`, lines: [{ n: 19, text: '            - name: EXPORT_FORMAT' }, { n: 20, text: '              value: {{ .Values.export.format | quote }}', mark: true }] },
+    provenance: 'Shown from plain git, not from Layerwatch. Layerwatch withholds raw Helm templates (template syntax is not valid YAML) and cites the rendered lines instead.',
+  },
+  {
+    id: 'code', title: `changed branch · app/export.py:12 · ${REV}`, basis: 'declared',
+    excerpt: {
+      file: `app/export.py @ ${REV}`,
+      lines: [
+        { n: 8, text: 'def choose_exporter():' },
+        { n: 9, text: '    """Pick the exporter named by the EXPORT_FORMAT setting."""' },
+        { n: 10, text: '    export_format = os.environ.get("EXPORT_FORMAT", "csv")' },
+        { n: 11, text: '    if export_format == "parquet":' },
+        { n: 12, text: '        return ParquetExporter(compression="zstd")', mark: true },
+        { n: 13, text: '    return CsvExporter()' },
+      ],
+    },
+    provenance: `Read and cleaned by Layerwatch at the pinned commit. Line 12 changed in ${REV} (it was compression="snappy" at ${PARENT}, per plain git diff).`,
+  },
+];
+---
+
+<div class="wf panel paper rounded-3xl p-3 sm:p-6 lg:p-8" data-profile="standard">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4 sm:mb-5">
+    <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span class="font-mono text-xs text-text-dim">pinned</span>
+      <span class="font-mono text-sm text-text">statement-service @ {REV}</span>
+    </p>
+    <p class="text-[12.5px] text-text-muted"><span class="text-text font-medium">Illustrative example</span> · one synthetic repository · fictional names</p>
+  </div>
+
+  <!-- profile switch: a radiogroup with roving focus -->
+  <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
+    <div role="radiogroup" aria-label="Deployment profile" class="wf-switch grid grid-cols-2 p-1 rounded-xl border border-border-strong bg-surface w-full sm:w-auto">
+      <button type="button" role="radio" aria-checked="true" tabindex="0" data-profile="standard" class="wf-radio min-h-11 px-4 rounded-lg text-[14px] font-medium">Standard</button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1" data-profile="alder" class="wf-radio min-h-11 px-4 rounded-lg text-[14px] font-medium">Customer override</button>
+    </div>
+    <p class="text-[12.5px] text-text-muted">Same pinned code, two profiles. Values files apply in order; the later file wins.</p>
+  </div>
+
+  <!-- scene: values -> rendered -> code. The SVG paths are drawn behind the cards. -->
+  <div class="wf-scene relative grid gap-2.5 lg:gap-x-12 lg:gap-y-3 lg:grid-cols-[0.85fr_0.85fr_1.75fr] lg:items-center pl-5 lg:pl-0">
+    <svg class="wf-paths absolute inset-0 w-full h-full pointer-events-none overflow-visible" aria-hidden="true">
+      <defs>
+        <mask id="wf-m-standard-a" maskUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="4000"><path class="wf-mask" data-seg="standard-a" fill="none" stroke="#fff" stroke-width="8" pathLength="1" /></mask>
+        <mask id="wf-m-standard-b" maskUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="4000"><path class="wf-mask" data-seg="standard-b" fill="none" stroke="#fff" stroke-width="8" pathLength="1" /></mask>
+        <mask id="wf-m-alder-a" maskUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="4000"><path class="wf-mask" data-seg="alder-a" fill="none" stroke="#fff" stroke-width="8" pathLength="1" /></mask>
+        <mask id="wf-m-alder-b" maskUnits="userSpaceOnUse" x="-50" y="-50" width="4000" height="4000"><path class="wf-mask" data-seg="alder-b" fill="none" stroke="#fff" stroke-width="8" pathLength="1" /></mask>
+      </defs>
+      {(['standard', 'alder'] as const).map((p) => (
+        <g class="wf-path" data-path={p}>
+          <path class="wf-seg" data-seg={`${p}-a`} mask={`url(#wf-m-${p}-a)`} fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path class="wf-seg" data-seg={`${p}-b`} mask={`url(#wf-m-${p}-b)`} fill="none" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle class="wf-end" r="4" fill="#7c3aed" />
+        </g>
+      ))}
+    </svg>
+
+    <!-- values column -->
+    <div class="relative grid gap-2.5 lg:gap-3">
+      <p class="hidden lg:block font-mono text-[10.5px] uppercase tracking-[0.12em] text-text-dim">Helm values · in order</p>
+      <button type="button" class="wf-node wf-card wf-default text-left rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5" data-node="default" aria-pressed="false" aria-controls="wf-drawer">
+        <span class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] text-text-dim">1 · values.yaml:6</span>
+          <span class="wf-state font-mono text-[10.5px] text-text-dim"><span class="only-standard">chart default</span><span class="only-alder">overridden</span></span>
+        </span>
+        <span class="wf-val block mt-1 font-mono text-[13.5px] text-text">format: csv</span>
+      </button>
+      <button type="button" class="wf-node wf-card wf-override text-left rounded-xl border border-dashed border-border-strong bg-surface px-3.5 py-2.5" data-node="override" aria-pressed="false" aria-controls="wf-drawer">
+        <span class="flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] text-text-dim">2 · values-customer-alder.yaml:3</span>
+        </span>
+        <span class="wf-val block mt-1 font-mono text-[13.5px] text-text">format: parquet</span>
+        <span class="block font-mono text-[10.5px] text-text-dim mt-0.5"><span class="only-standard">not a layer in this profile</span><span class="only-alder">customer override · later file wins</span></span>
+      </button>
+    </div>
+
+    <!-- rendered column -->
+    <div class="relative grid gap-1 lg:gap-3">
+      <p class="hidden lg:block font-mono text-[10.5px] uppercase tracking-[0.12em] text-text-dim">Rendered offline</p>
+      <button type="button" class="wf-node wf-card wf-rendered text-left rounded-xl border border-border-subtle bg-surface px-3.5 py-2.5" data-node="rendered" aria-pressed="false" aria-controls="wf-drawer">
+        <span class="block font-mono text-[11px] text-text-dim"><span class="only-standard">rendered/standard/…:20-21</span><span class="only-alder">rendered/customer-alder/…:20-21</span></span>
+        <span class="block mt-1 font-mono text-[12.5px] text-text leading-relaxed">EXPORT_FORMAT = <span class="wf-rendered-val"><span class="only-standard">"csv"</span><span class="only-alder">"parquet"</span></span></span>
+        <span class="block font-mono text-[10.5px] text-text-dim mt-0.5">configured, not what is running</span>
+      </button>
+      <button type="button" class="wf-node wf-link self-start text-left min-h-11 px-1 rounded-md font-mono text-[11px] text-text-muted underline decoration-dotted underline-offset-4" data-node="template" aria-pressed="false" aria-controls="wf-drawer">via templates/deployment.yaml:20 · plain git</button>
+    </div>
+
+    <!-- code column -->
+    <div class="relative grid gap-2.5 lg:gap-3">
+      <p class="hidden lg:block font-mono text-[10.5px] uppercase tracking-[0.12em] text-text-dim">Pinned code · app/export.py</p>
+      <button type="button" class="wf-node wf-card wf-code text-left rounded-xl border border-border-subtle bg-surface py-2" data-node="code" aria-pressed="false" aria-controls="wf-drawer">
+        <span class="lg:hidden block px-3.5 pb-1 font-mono text-[11px] text-text-dim">app/export.py:10-13</span>
+        {codeLines.map((l) => (
+          <span class={`wf-line block relative pl-10 pr-3 py-[3px] font-mono text-[11px] sm:text-[12px] leading-[1.55] text-text ${l.branch ? `wf-branch wf-branch-${l.branch}` : ''} ${l.n === 12 ? 'wf-changed' : ''}`} data-line={l.n}>
+            <span class="absolute left-3 top-[3px] text-text-dim select-none">{l.n}</span>
+            <span class="block whitespace-pre-wrap break-words [text-indent:0]">{l.text}</span>
+            {l.n === 12 && <span class="block font-mono text-[10px] text-unresolved">changed in {REV}</span>}
+          </span>
+        ))}
+      </button>
+    </div>
+  </div>
+
+  <!-- what is checked and what is ours -->
+  <div class="mt-4 sm:mt-6 grid gap-2 text-[11.5px] leading-relaxed text-text-muted">
+    <p class="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11px]">
+      <span class="flex items-center gap-2"><span class="inline-block w-6 h-[2px] bg-[#2563eb]"></span>value to rendered: Layerwatch's offline render</span>
+      <span class="flex items-center gap-2"><span class="inline-block w-6 h-[2px] bg-[repeating-linear-gradient(90deg,#7c3aed_0_6px,transparent_6px_11px)]"></span>rendered value to branch: our reading</span>
+    </p>
+    <p>Layerwatch read the code and values at {REV} and rendered both profiles offline; the lines you can open are those stored lines. Hand-authored: the repository, which exporter each value selects, and the statements marked inferred. The template line is plain git.</p>
+  </div>
+
+  <!-- evidence drawer -->
+  <div id="wf-drawer" class="ev-drawer mt-4 sm:mt-5 rounded-2xl border border-border-subtle bg-background/70 overflow-hidden" aria-live="polite">
+    {panels.map((p) => (
+      <div class="wf-panel" data-panel={p.id} data-for={p.profile} hidden={!(p.id === 'summary' && p.profile === 'standard')}>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 sm:px-5 py-3 border-b border-border-subtle bg-white/[0.015]">
+          <p class="text-sm min-w-0"><span class="text-text-dim font-mono text-xs mr-2">evidence</span><span class="text-text font-medium break-words">{p.title}</span></p>
+          <span class={`chip chip-${p.basis}`}>{p.basis}</span>
+        </div>
+        {p.excerpt && (
+          <div class="px-4 sm:px-5 pt-3">
+            <p class="font-mono text-[11px] text-text-dim break-all">{p.excerpt.file}</p>
+            <pre class="ev-lines mt-2 rounded-lg border border-border-subtle bg-surface py-2 font-mono text-[11px] sm:text-[12px] leading-[1.6] overflow-x-auto" tabindex="0" aria-label={`Lines from ${p.excerpt.file}`}>{p.excerpt.lines.map((l) => (<span class={`block pr-3 ${l.mark ? 'ev-mark' : ''}`}><span class="inline-block w-9 pr-3 text-right text-text-dim select-none">{l.n ?? ''}</span>{l.text}</span>))}</pre>
+          </div>
+        )}
+        {p.claims && (
+          <ul class="divide-y divide-border-subtle">
+            {p.claims.map((c) => (
+              <li class="px-4 sm:px-5 py-3 grid gap-2 sm:grid-cols-[110px_1fr] sm:gap-4 items-start">
+                <span class={`chip chip-${c.basis} justify-self-start`}>{c.basis}</span>
+                <div class="min-w-0">
+                  <p class="text-[14px] text-text">{c.text}</p>
+                  <p class="font-mono text-[11px] text-text-dim mt-1 break-words">{c.locator}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="px-4 sm:px-5 py-3 text-[12px] text-text-muted leading-relaxed">{p.provenance}</p>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  import { gsap } from 'gsap';
+
+  type Profile = 'standard' | 'alder';
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('.wf').forEach((root) => {
+    const scene = root.querySelector<HTMLElement>('.wf-scene')!;
+    const radios = Array.from(root.querySelectorAll<HTMLButtonElement>('.wf-radio'));
+    const nodes = root.querySelectorAll<HTMLButtonElement>('.wf-node');
+    const panels = root.querySelectorAll<HTMLElement>('.wf-panel');
+    let profile: Profile = 'standard';
+    let openId = 'summary';
+    let tl: gsap.core.Timeline | null = null;
+
+    // ---- drawer ----
+    const showPanel = (animate: boolean) => {
+      panels.forEach((p) => {
+        const show = p.dataset.panel === openId && (!p.dataset.for || p.dataset.for === profile);
+        const wasHidden = p.hidden;
+        p.hidden = !show;
+        if (show && wasHidden && animate) {
+          p.classList.remove('drawer-enter');
+          void p.offsetWidth;
+          p.classList.add('drawer-enter');
+        }
+      });
+    };
+    nodes.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.node!;
+        openId = openId === id ? 'summary' : id;
+        nodes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.node === openId)));
+        showPanel(true);
+      });
+    });
+
+    // ---- paths ----
+    const seg = (name: string) => root.querySelector<SVGPathElement>(`.wf-seg[data-seg="${name}"]`)!;
+    const mask = (name: string) => root.querySelector<SVGPathElement>(`.wf-mask[data-seg="${name}"]`)!;
+    const end = (p: Profile) => root.querySelector<SVGCircleElement>(`.wf-path[data-path="${p}"] .wf-end`)!;
+
+    const layout = () => {
+      const s = scene.getBoundingClientRect();
+      const desktop = window.matchMedia('(min-width: 1024px)').matches;
+      const box = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { l: r.left - s.left, r: r.right - s.left, t: r.top - s.top, b: r.bottom - s.top, cy: r.top - s.top + r.height / 2 };
+      };
+      const rendered = box(root.querySelector('.wf-rendered')!);
+      const sources: Record<Profile, Element> = { standard: root.querySelector('.wf-default')!, alder: root.querySelector('.wf-override')! };
+      (['standard', 'alder'] as Profile[]).forEach((p) => {
+        const src = box(sources[p]);
+        const line = box(root.querySelector(`.wf-branch-${p}`)!);
+        let a: string, b: string, ex: number, ey: number;
+        if (desktop) {
+          const mx1 = (src.r + rendered.l) / 2;
+          a = `M${src.r},${src.cy} C${mx1},${src.cy} ${mx1},${rendered.cy} ${rendered.l},${rendered.cy}`;
+          const mx2 = (rendered.r + line.l) / 2;
+          ex = line.l + 4; ey = line.cy;
+          b = `M${rendered.r},${rendered.cy} C${mx2},${rendered.cy} ${mx2},${ey} ${ex},${ey}`;
+        } else {
+          // phones and tablets: a rail in the left gutter
+          const x = p === 'standard' ? 7 : 13;
+          a = `M${src.l},${src.cy} H${x} V${rendered.cy} H${rendered.l}`;
+          ex = line.l + 4; ey = line.cy;
+          b = `M${rendered.l},${rendered.cy + 6} H${x} V${ey} H${ex}`;
+        }
+        seg(`${p}-a`).setAttribute('d', a);
+        mask(`${p}-a`).setAttribute('d', a);
+        seg(`${p}-b`).setAttribute('d', b);
+        mask(`${p}-b`).setAttribute('d', b);
+        end(p).setAttribute('cx', String(ex));
+        end(p).setAttribute('cy', String(ey));
+      });
+    };
+
+    const masks = (p: Profile) => [mask(`${p}-a`), mask(`${p}-b`)];
+    const setDrawn = (p: Profile, drawn: boolean) => {
+      gsap.set(masks(p), { strokeDasharray: 1, strokeDashoffset: drawn ? 0 : 1 });
+      gsap.set(end(p), { opacity: drawn ? 1 : 0 });
+    };
+
+    // End state, applied immediately (first paint, keyboard, reduced motion).
+    const settle = () => {
+      tl?.kill();
+      setDrawn(profile, true);
+      setDrawn(profile === 'standard' ? 'alder' : 'standard', false);
+      gsap.set(root.querySelectorAll('.wf-override, .wf-rendered-val'), { clearProps: 'all' });
+    };
+
+    // Pointer: undraw the old path, emphasise the value, draw the new path once.
+    const animateTo = (p: Profile) => {
+      tl?.kill();
+      const prev: Profile = p === 'standard' ? 'alder' : 'standard';
+      const [pa, pb] = masks(prev);
+      const [na, nb] = masks(p);
+      gsap.set([na, nb], { strokeDasharray: 1, strokeDashoffset: 1 });
+      gsap.set(end(p), { opacity: 0 });
+      const source = root.querySelector(p === 'alder' ? '.wf-override' : '.wf-default');
+      tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+        .to(end(prev), { opacity: 0, duration: 0.12 })
+        .to([pb, pa], { strokeDashoffset: 1, duration: 0.22, stagger: 0.12, ease: 'power1.in' }, 0)
+        .fromTo(source, { scale: 1 }, { scale: 1.035, duration: 0.18, yoyo: true, repeat: 1, ease: 'power1.out', transformOrigin: '50% 50%' }, 0.3)
+        .to(na, { strokeDashoffset: 0, duration: 0.5 }, 0.5)
+        .fromTo(root.querySelector('.wf-rendered-val'), { opacity: 0.2 }, { opacity: 1, duration: 0.25 }, 0.85)
+        .to(nb, { strokeDashoffset: 0, duration: 0.55 }, 0.95)
+        .to(end(p), { opacity: 1, duration: 0.15 }, 1.45)
+        .add(() => settle());
+    };
+
+    const select = (p: Profile, viaKeyboard: boolean) => {
+      if (p === profile) return;
+      profile = p;
+      root.dataset.profile = p;
+      radios.forEach((r) => {
+        const on = r.dataset.profile === p;
+        r.setAttribute('aria-checked', String(on));
+        r.tabIndex = on ? 0 : -1;
+      });
+      showPanel(false);
+      if (viaKeyboard || reduce.matches) settle();
+      else animateTo(p);
+    };
+
+    radios.forEach((r, i) => {
+      r.addEventListener('click', (e) => select(r.dataset.profile as Profile, (e as MouseEvent).detail === 0));
+      r.addEventListener('keydown', (e) => {
+        const k = e.key;
+        if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(k)) {
+          e.preventDefault();
+          const next = radios[(i + (k === 'ArrowRight' || k === 'ArrowDown' ? 1 : radios.length - 1)) % radios.length];
+          next.focus();
+          select(next.dataset.profile as Profile, true);
+        }
+      });
+    });
+
+    layout();
+    settle();
+    let raf = 0;
+    const relayout = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); };
+    new ResizeObserver(relayout).observe(scene);
+    document.fonts?.ready.then(relayout);
+  });
+</script>
