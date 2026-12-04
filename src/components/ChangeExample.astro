@@ -81,6 +81,21 @@ const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').len
       <p class="font-mono text-[13px] text-text-muted">not output from a real system</p>
     </div>
 
+    <!-- the answer in brief: visible in the first screen on phones, before any interaction -->
+    <div class="px-4 sm:px-6 py-4 border-b border-border-subtle bg-black/10">
+      <p class="meta-label mb-2.5">Answer in brief · change <span class="text-text normal-case tracking-normal">{CODE_REV}</span></p>
+      <ul class="grid lg:grid-cols-2 gap-x-8 gap-y-3">
+        <li class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[15px] leading-snug">
+          <span class="chip chip-inferred">inferred</span>
+          <span class="text-text"><code class="font-mono font-semibold">eu-prod</code> at <code class="font-mono font-semibold">{CODE_REV}</code>: configured to use the changed path</span>
+        </li>
+        <li class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[15px] leading-snug">
+          <span class="chip chip-unresolved">unresolved</span>
+          <span class="text-text"><code class="font-mono font-semibold">us-prod</code>: revision not established; no rollout record links it to {CODE_REV}</span>
+        </li>
+      </ul>
+    </div>
+
     <div class="grid lg:grid-cols-[1fr_1.08fr]">
       <!-- ============ the answer ============ -->
       <div class="p-4 sm:p-6 lg:border-r border-border-subtle">
@@ -103,7 +118,7 @@ const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').len
             <span class="chip chip-inferred">inferred</span>
           </div>
           <h3 id="f1-title" class="text-[18px] font-semibold text-text leading-snug mb-1.5">
-            <code class="font-mono">eu-prod</code> is affected
+            <code class="font-mono">eu-prod</code> is configured to use the changed path
           </h3>
           <p class="text-[15px] text-text-muted leading-relaxed mb-3">
             eu-prod is configured to deploy revision <code class="font-mono text-text">{CODE_REV}</code> with
@@ -122,8 +137,8 @@ const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').len
             ))}
           </ul>
           <button type="button" class="open-lines" data-open="f1" aria-controls="snippets" aria-pressed="false">
-            <span class="open-lines-idle">Open the {f1Count} cited lines</span>
-            <span class="open-lines-active">Showing {f1Count} cited lines</span>
+            <span class="open-lines-idle">Open the {f1Count} lines for eu-prod</span>
+            <span class="open-lines-active">Showing the {f1Count} lines for eu-prod</span>
           </button>
         </article>
 
@@ -211,7 +226,7 @@ const f1Count = files.flatMap((f) => f.lines).filter((l) => l.cite === 'f1').len
     if (!view) return;
 
     const messages: Record<string, string> = {
-      f1: 'Highlighted: lines supporting "eu-prod is affected".',
+      f1: 'Highlighted: lines supporting "eu-prod is configured to use the changed path".',
       f2: 'Highlighted: where the evidence for us-prod stops.',
     };
 

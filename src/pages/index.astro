@@ -17,7 +17,7 @@ const doesNot = [
   'Treat configuration as proof of what is running. A values file says what should be deployed, not what is deployed.',
   'Guess across a gap. A missing rollout record stays unresolved, even when the likely answer seems obvious.',
   'Invent intent. If nobody wrote down why something was built a certain way, the answer is "not recorded".',
-  'Quote accuracy figures. Independent evaluation is still under way, and we would rather wait for it.',
+  'Quote accuracy figures. Independent evaluation is pending.',
 ];
 
 const labels = [
@@ -62,11 +62,11 @@ const faqs = [
   <main id="main" class="relative z-10">
 
     <!-- ============ HERO + EXAMPLE ============ -->
-    <section class="aurora relative px-4 sm:px-6 pt-28 sm:pt-32 pb-16 lg:pb-24 overflow-hidden">
+    <section class="aurora relative px-4 sm:px-6 pt-24 sm:pt-32 pb-16 lg:pb-24 overflow-hidden">
       <div class="absolute inset-0 hairline-grid pointer-events-none"></div>
 
       <div class="relative max-w-6xl mx-auto">
-        <div class="max-w-3xl mx-auto text-center mb-10 sm:mb-10">
+        <div class="max-w-3xl mx-auto text-center mb-8 sm:mb-10">
           <p class="inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-surface/60 backdrop-blur px-3.5 py-1.5 text-[13px] text-text-muted mb-5">
             Private preview · code and deployment configuration
           </p>
@@ -75,7 +75,7 @@ const faqs = [
             Which environments could <span class="serif-accent gradient-text text-[1.1em] pr-1">this change</span> affect?
           </h1>
 
-          <p class="text-lg text-text-muted leading-relaxed max-w-2xl mx-auto mb-8">
+          <p class="text-[17px] sm:text-lg text-text-muted leading-relaxed max-w-2xl mx-auto mb-6 sm:mb-8">
             Trace a change across code and deployment configuration. Open the lines behind each answer and see where the evidence stops.
           </p>
 
